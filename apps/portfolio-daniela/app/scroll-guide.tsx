@@ -4,17 +4,22 @@ import { useEffect, useRef, useState } from 'react';
 import './scroll-guide.css';
 
 type PoseKey = 'camera' | 'beauty' | 'lifestyle';
+type ViewportMode = 'desktop' | 'tablet' | 'mobile';
 
 interface ChapterKeyframe {
   id: string;
   label: string;
   note: string;
+  shortNote: string;
   pose: PoseKey;
-  /** Horizontal offset from viewport center in vw */
+  /** Desktop coordinates (vw from center, vh offset from bottom) */
   xVw: number;
-  /** Vertical offset from viewport bottom in vh */
   yVh: number;
   scale: number;
+  /** Compact (tablet/mobile) coordinates */
+  compactXVw: number;
+  compactYVh: number;
+  compactScale: number;
   rotate: number;
   opacity: number;
   showBubble: boolean;
@@ -40,10 +45,14 @@ const FIRST_CHAPTER: ChapterKeyframe = {
   id: 'inicio',
   label: 'Inicio',
   note: '',
+  shortNote: '',
   pose: 'camera',
   xVw: 21,
   yVh: -12,
   scale: 1.08,
+  compactXVw: 22,
+  compactYVh: -6,
+  compactScale: 0.92,
   rotate: 0,
   opacity: 1,
   showBubble: false,
@@ -56,10 +65,14 @@ const CHAPTERS: ChapterKeyframe[] = [
     id: 'destacados',
     label: 'Destacados',
     note: '01 · Mis colaboraciones favoritas',
+    shortNote: '01 · Destacados',
     pose: 'beauty',
     xVw: 38,
     yVh: -4,
     scale: 0.62,
+    compactXVw: 35,
+    compactYVh: -2,
+    compactScale: 0.56,
     rotate: -2,
     opacity: 0.96,
     showBubble: true,
@@ -69,10 +82,14 @@ const CHAPTERS: ChapterKeyframe[] = [
     id: 'portafolio',
     label: 'Videos UGC',
     note: '02 · Reels y videos UGC',
+    shortNote: '02 · Videos UGC',
     pose: 'camera',
     xVw: -39,
     yVh: -3,
     scale: 0.58,
+    compactXVw: -35,
+    compactYVh: -2,
+    compactScale: 0.54,
     rotate: 2.5,
     opacity: 0.94,
     showBubble: true,
@@ -82,10 +99,14 @@ const CHAPTERS: ChapterKeyframe[] = [
     id: 'fotografia',
     label: 'Fotografía',
     note: '03 · Fotografía con luz natural',
+    shortNote: '03 · Fotografía',
     pose: 'lifestyle',
     xVw: 39,
     yVh: -4,
     scale: 0.6,
+    compactXVw: 35,
+    compactYVh: -2,
+    compactScale: 0.56,
     rotate: -2,
     opacity: 0.95,
     showBubble: true,
@@ -95,10 +116,14 @@ const CHAPTERS: ChapterKeyframe[] = [
     id: 'servicios',
     label: 'Servicios',
     note: '04 · Paquetes para tu marca',
+    shortNote: '04 · Servicios',
     pose: 'beauty',
     xVw: -38,
     yVh: -4,
     scale: 0.6,
+    compactXVw: -35,
+    compactYVh: -2,
+    compactScale: 0.54,
     rotate: 2,
     opacity: 0.94,
     showBubble: true,
@@ -108,10 +133,14 @@ const CHAPTERS: ChapterKeyframe[] = [
     id: 'proceso',
     label: 'Proceso',
     note: '05 · Así trabajamos juntas',
+    shortNote: '05 · Proceso',
     pose: 'camera',
     xVw: 38,
     yVh: -4,
     scale: 0.62,
+    compactXVw: 35,
+    compactYVh: -2,
+    compactScale: 0.56,
     rotate: -1.5,
     opacity: 0.95,
     showBubble: true,
@@ -121,10 +150,14 @@ const CHAPTERS: ChapterKeyframe[] = [
     id: 'sobre-mi',
     label: 'Sobre mí',
     note: '06 · La persona tras la cámara',
+    shortNote: '06 · Sobre mí',
     pose: 'lifestyle',
     xVw: 41,
     yVh: -6,
     scale: 0.54,
+    compactXVw: 38,
+    compactYVh: -4,
+    compactScale: 0.48,
     rotate: 0,
     opacity: 0.22,
     showBubble: false,
@@ -134,10 +167,14 @@ const CHAPTERS: ChapterKeyframe[] = [
     id: 'testimonios',
     label: 'Testimonios',
     note: '07 · Lo que dicen las marcas',
+    shortNote: '07 · Testimonios',
     pose: 'lifestyle',
     xVw: -38,
     yVh: -4,
     scale: 0.58,
+    compactXVw: -35,
+    compactYVh: -2,
+    compactScale: 0.54,
     rotate: 2,
     opacity: 0.94,
     showBubble: true,
@@ -147,10 +184,14 @@ const CHAPTERS: ChapterKeyframe[] = [
     id: 'contacto',
     label: 'Contacto',
     note: '08 · ¿Creamos tu próxima campaña?',
+    shortNote: '08 · Hablemos',
     pose: 'camera',
     xVw: 31,
     yVh: -8,
     scale: 0.8,
+    compactXVw: 32,
+    compactYVh: -4,
+    compactScale: 0.68,
     rotate: -1,
     opacity: 1,
     showBubble: true,
@@ -166,48 +207,68 @@ function easeInOutCubic(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
+function getViewportMode(width: number): ViewportMode {
+  if (width >= 1025) return 'desktop';
+  if (width >= 601) return 'tablet';
+  return 'mobile';
+}
+
 export default function ScrollGuide() {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const progressBarRef = useRef<HTMLSpanElement | null>(null);
   const [enabled, setEnabled] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [desktopReady, setDesktopReady] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [viewportMode, setViewportMode] = useState<ViewportMode>('desktop');
 
   useEffect(() => {
-    const mqDesktop = window.matchMedia('(min-width: 1025px)');
+    setMounted(true);
     const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-    const syncMode = () => {
-      const active = enabled && mqDesktop.matches && !mqReduce.matches;
-      setDesktopReady(active);
-      document.documentElement.classList.toggle('has-scroll-guide', active);
+    const syncViewport = () => {
+      setReducedMotion(mqReduce.matches);
+      setViewportMode(getViewportMode(window.innerWidth));
     };
 
-    syncMode();
-    mqDesktop.addEventListener('change', syncMode);
-    mqReduce.addEventListener('change', syncMode);
+    syncViewport();
+    window.addEventListener('resize', syncViewport, { passive: true });
+    mqReduce.addEventListener('change', syncViewport);
 
     return () => {
-      mqDesktop.removeEventListener('change', syncMode);
-      mqReduce.removeEventListener('change', syncMode);
-      document.documentElement.classList.remove('has-scroll-guide');
+      window.removeEventListener('resize', syncViewport);
+      mqReduce.removeEventListener('change', syncViewport);
     };
-  }, [enabled]);
+  }, []);
+
+  const guideActive = mounted && enabled && !reducedMotion;
 
   useEffect(() => {
-    if (!desktopReady) return;
+    // Only hide the Hero's static portrait when ScrollGuide is actively owning the hero figure (desktop & tablet).
+    const hideHeroPortrait = guideActive && viewportMode !== 'mobile';
+    document.body.dataset.scrollGuide = hideHeroPortrait ? 'on' : 'off';
+    return () => {
+      delete document.body.dataset.scrollGuide;
+    };
+  }, [guideActive, viewportMode]);
+
+  useEffect(() => {
+    if (!guideActive) return;
     const stage = stageRef.current;
     if (!stage) return;
+
+    const isCompact = viewportMode !== 'desktop';
+    const isMobile = viewportMode === 'mobile';
 
     let rafId = 0;
     let lastScrollY = window.scrollY;
     let velocity = 0;
 
-    let currX = FIRST_CHAPTER.xVw;
-    let currY = FIRST_CHAPTER.yVh;
-    let currScale = FIRST_CHAPTER.scale;
+    let currX = isCompact ? FIRST_CHAPTER.compactXVw : FIRST_CHAPTER.xVw;
+    let currY = isCompact ? FIRST_CHAPTER.compactYVh : FIRST_CHAPTER.yVh;
+    let currScale = isCompact ? FIRST_CHAPTER.compactScale : FIRST_CHAPTER.scale;
     let currRot = FIRST_CHAPTER.rotate;
-    let currOpacity = FIRST_CHAPTER.opacity;
+    let currOpacity = isMobile ? 0 : FIRST_CHAPTER.opacity;
 
     let mouseX = 0;
     let mouseY = 0;
@@ -223,7 +284,7 @@ export default function ScrollGuide() {
         const el = document.getElementById(ch.id);
         if (!el) return idx * vh;
         const rect = el.getBoundingClientRect();
-        return Math.max(0, rect.top + window.scrollY - vh * 0.28);
+        return Math.max(0, rect.top + window.scrollY - vh * 0.3);
       });
     };
 
@@ -261,7 +322,6 @@ export default function ScrollGuide() {
       lastScrollY = y;
       velocity += (rawVel - velocity) * 0.12;
 
-      // Determine segment between chapters
       let segIndex = 0;
       for (let i = 0; i < sectionTops.length - 1; i++) {
         if (y >= (sectionTops[i] ?? 0)) {
@@ -278,27 +338,36 @@ export default function ScrollGuide() {
       const from = CHAPTERS[segIndex] ?? FIRST_CHAPTER;
       const to = CHAPTERS[Math.min(segIndex + 1, CHAPTERS.length - 1)] ?? from;
 
-      const targetX = lerp(from.xVw, to.xVw, easedT);
-      const targetY = lerp(from.yVh, to.yVh, easedT);
-      const targetScale = lerp(from.scale, to.scale, easedT);
-      const targetRot = lerp(from.rotate, to.rotate, easedT);
-      const targetOpacity = lerp(from.opacity, to.opacity, easedT);
+      const fromX = isCompact ? from.compactXVw : from.xVw;
+      const toX = isCompact ? to.compactXVw : to.xVw;
+      const fromY = isCompact ? from.compactYVh : from.yVh;
+      const toY = isCompact ? to.compactYVh : to.yVh;
+      const fromS = isCompact ? from.compactScale : from.scale;
+      const toS = isCompact ? to.compactScale : to.scale;
 
-      // Silky inertia smoothing
-      currX += (targetX - currX) * 0.1;
-      currY += (targetY - currY) * 0.1;
-      currScale += (targetScale - currScale) * 0.1;
-      currRot += (targetRot - currRot) * 0.1;
+      // On mobile, let the hero's native portrait lead at the very top, then fade Dani's floating guide in smoothly as you scroll down.
+      const fromOp = isMobile && segIndex === 0 ? 0 : from.opacity;
+      const toOp = isMobile && segIndex === 0 ? to.opacity : to.opacity;
+
+      const targetX = lerp(fromX, toX, easedT);
+      const targetY = lerp(fromY, toY, easedT);
+      const targetScale = lerp(fromS, toS, easedT);
+      const targetRot = lerp(from.rotate, to.rotate, easedT);
+      const targetOpacity = lerp(fromOp, toOp, easedT);
+
+      currX += (targetX - currX) * 0.11;
+      currY += (targetY - currY) * 0.11;
+      currScale += (targetScale - currScale) * 0.11;
+      currRot += (targetRot - currRot) * 0.11;
       currOpacity += (targetOpacity - currOpacity) * 0.12;
 
       currMouseX += (mouseX - currMouseX) * 0.06;
       currMouseY += (mouseY - currMouseY) * 0.06;
 
-      // Subtle living float + scroll lean
-      const floatY = Math.sin(now * 0.0018) * 5;
+      const floatY = Math.sin(now * 0.0018) * (isMobile ? 3.5 : 5);
       const lean = Math.max(-4.5, Math.min(4.5, velocity * 0.06));
-      const px = currMouseX * 14;
-      const py = currMouseY * 9 + floatY;
+      const px = isMobile ? 0 : currMouseX * 14;
+      const py = (isMobile ? 0 : currMouseY * 9) + floatY;
 
       stage.style.setProperty('--sg-x', `${currX.toFixed(3)}vw`);
       stage.style.setProperty('--sg-y', `${currY.toFixed(3)}vh`);
@@ -308,7 +377,8 @@ export default function ScrollGuide() {
       stage.style.setProperty('--sg-rot', `${(currRot + lean).toFixed(3)}deg`);
       stage.style.setProperty('--sg-opacity', currOpacity.toFixed(4));
 
-      const nextActive = rawT > 0.55 ? Math.min(segIndex + 1, CHAPTERS.length - 1) : segIndex;
+      const nextActive =
+        rawT > 0.55 ? Math.min(segIndex + 1, CHAPTERS.length - 1) : segIndex;
       if (nextActive !== lastActive) {
         lastActive = nextActive;
         setActiveIndex(nextActive);
@@ -325,9 +395,10 @@ export default function ScrollGuide() {
       window.removeEventListener('pointermove', onPointerMove);
       resizeObserver?.disconnect();
     };
-  }, [desktopReady]);
+  }, [guideActive, viewportMode]);
 
   const activeChapter = CHAPTERS[activeIndex] ?? FIRST_CHAPTER;
+  const isCompact = viewportMode !== 'desktop';
 
   const scrollToChapter = (id: string) => {
     if (id === 'inicio') {
@@ -337,10 +408,12 @@ export default function ScrollGuide() {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  if (!mounted) return null;
+
   return (
     <>
-      {desktopReady && (
-        <div className="sg-layer" aria-hidden="true">
+      {guideActive && (
+        <div className={`sg-layer sg-mode-${viewportMode}`} aria-hidden="true">
           <div ref={stageRef} className="sg-actor">
             <span className="sg-aura" />
 
@@ -363,13 +436,13 @@ export default function ScrollGuide() {
               }`}
             >
               <span className="sg-bubble-dot" />
-              <span>{activeChapter.note}</span>
+              <span>{isCompact ? activeChapter.shortNote : activeChapter.note}</span>
             </div>
           </div>
         </div>
       )}
 
-      {/* Sleek vertical chapter progress rail on desktop */}
+      {/* Sleek vertical chapter progress rail */}
       <aside className="sg-rail" aria-label="Recorrido del portafolio">
         <div className="sg-rail-track" aria-hidden="true">
           <span ref={progressBarRef} className="sg-rail-fill" />
@@ -393,16 +466,18 @@ export default function ScrollGuide() {
       </aside>
 
       {/* Discreet toggle to pause/resume immersive guide */}
-      <button
-        type="button"
-        className="sg-toggle"
-        onClick={() => setEnabled((v) => !v)}
-        aria-pressed={enabled}
-        title={enabled ? 'Desactivar guía inmersiva' : 'Activar guía inmersiva'}
-      >
-        <span className={`sg-toggle-dot${enabled ? ' is-on' : ''}`} aria-hidden="true" />
-        <span>Guía Dani: {enabled ? 'ON' : 'OFF'}</span>
-      </button>
+      {!reducedMotion && (
+        <button
+          type="button"
+          className="sg-toggle"
+          onClick={() => setEnabled((v) => !v)}
+          aria-pressed={enabled}
+          title={enabled ? 'Desactivar guía inmersiva' : 'Activar guía inmersiva'}
+        >
+          <span className={`sg-toggle-dot${enabled ? ' is-on' : ''}`} aria-hidden="true" />
+          <span>Guía Dani: {enabled ? 'ON' : 'OFF'}</span>
+        </button>
+      )}
     </>
   );
 }

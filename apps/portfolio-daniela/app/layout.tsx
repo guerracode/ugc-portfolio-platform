@@ -36,8 +36,12 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${displayFont.variable} ${sansFont.variable}`}>
-      <body>{children}</body>
+    <html
+      lang="es"
+      className={`${displayFont.variable} ${sansFont.variable}`}
+      suppressHydrationWarning
+    >
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

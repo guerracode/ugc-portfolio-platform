@@ -47,14 +47,14 @@ const FIRST_CHAPTER: ChapterKeyframe = {
   note: '',
   shortNote: '',
   pose: 'camera',
-  xVw: 21,
-  yVh: -12,
-  scale: 1.08,
-  compactXVw: 22,
+  xVw: 38,
+  yVh: -10,
+  scale: 0.72,
+  compactXVw: 36,
   compactYVh: -6,
-  compactScale: 0.92,
+  compactScale: 0.58,
   rotate: 0,
-  opacity: 1,
+  opacity: 0,
   showBubble: false,
   bubbleSide: 'left',
 };
@@ -244,15 +244,6 @@ export default function ScrollGuide() {
   const guideActive = mounted && enabled && !reducedMotion;
 
   useEffect(() => {
-    // Only hide the Hero's static portrait when ScrollGuide is actively owning the hero figure (desktop & tablet).
-    const hideHeroPortrait = guideActive && viewportMode !== 'mobile';
-    document.body.dataset.scrollGuide = hideHeroPortrait ? 'on' : 'off';
-    return () => {
-      delete document.body.dataset.scrollGuide;
-    };
-  }, [guideActive, viewportMode]);
-
-  useEffect(() => {
     if (!guideActive) return;
     const stage = stageRef.current;
     if (!stage) return;
@@ -268,7 +259,7 @@ export default function ScrollGuide() {
     let currY = isCompact ? FIRST_CHAPTER.compactYVh : FIRST_CHAPTER.yVh;
     let currScale = isCompact ? FIRST_CHAPTER.compactScale : FIRST_CHAPTER.scale;
     let currRot = FIRST_CHAPTER.rotate;
-    let currOpacity = isMobile ? 0 : FIRST_CHAPTER.opacity;
+    let currOpacity = 0;
 
     let mouseX = 0;
     let mouseY = 0;
@@ -345,15 +336,18 @@ export default function ScrollGuide() {
       const fromS = isCompact ? from.compactScale : from.scale;
       const toS = isCompact ? to.compactScale : to.scale;
 
-      // On mobile, let the hero's native portrait lead at the very top, then fade Dani's floating guide in smoothly as you scroll down.
-      const fromOp = isMobile && segIndex === 0 ? 0 : from.opacity;
-      const toOp = isMobile && segIndex === 0 ? to.opacity : to.opacity;
+      // Keep the Hero completely clean at the top; smoothly reveal ScrollGuide once scrolling past the Hero.
+      const heroRevealT =
+        segIndex === 0 ? Math.max(0, Math.min(1, (rawT - 0.35) / 0.65)) : 1;
+      const targetOpacity =
+        segIndex === 0
+          ? lerp(0, to.opacity, easeInOutCubic(heroRevealT))
+          : lerp(from.opacity, to.opacity, easedT);
 
       const targetX = lerp(fromX, toX, easedT);
       const targetY = lerp(fromY, toY, easedT);
       const targetScale = lerp(fromS, toS, easedT);
       const targetRot = lerp(from.rotate, to.rotate, easedT);
-      const targetOpacity = lerp(fromOp, toOp, easedT);
 
       currX += (targetX - currX) * 0.11;
       currY += (targetY - currY) * 0.11;

@@ -1,10 +1,3 @@
-/* Hide static hero portrait on desktop/tablet when ScrollGuide seamlessly owns Dani */
-body[data-scroll-guide='on'] .dm-portrait {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.35s ease;
-}
-
 .sg-layer {
   position: fixed;
   inset: 0;
@@ -14,13 +7,13 @@ body[data-scroll-guide='on'] .dm-portrait {
 }
 
 .sg-actor {
-  --sg-x: 21vw;
-  --sg-y: -12vh;
+  --sg-x: 38vw;
+  --sg-y: -10vh;
   --sg-px: 0px;
   --sg-py: 0px;
-  --sg-scale: 1.08;
+  --sg-scale: 0.72;
   --sg-rot: 0deg;
-  --sg-opacity: 1;
+  --sg-opacity: 0;
   position: fixed;
   left: 50%;
   bottom: 0;
@@ -237,10 +230,10 @@ body[data-scroll-guide='on'] .dm-portrait {
   transform: scale(1.45);
 }
 
-/* Discreet bottom-left toggle */
+/* Discreet bottom-right toggle (clear of Hero socials and dev badge) */
 .sg-toggle {
   position: fixed;
-  left: 18px;
+  right: 18px;
   bottom: 18px;
   z-index: 45;
   display: inline-flex;
@@ -293,7 +286,7 @@ body[data-scroll-guide='on'] .dm-portrait {
   }
 
   .sg-toggle {
-    left: 12px;
+    right: 12px;
     bottom: 12px;
     padding: 7px 11px;
     font-size: 9px;

@@ -79,23 +79,8 @@ export default function Hero() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="dm-hero" aria-labelledby="nombre">
-      {/* Ambient interactive atmosphere */}
-      <div className="dm-atmosphere" aria-hidden="true">
-        <span className="dm-orb dm-orb-1" />
-        <span className="dm-orb dm-orb-2" />
-        <span className="dm-orb dm-orb-3" />
-        <span className="dm-spotlight" />
-        <span className="dm-grain" />
-      </div>
-
-      {/* Architectural halo rings behind portrait */}
-      <div className="dm-halo" aria-hidden="true">
-        <span className="dm-ring dm-ring-outer" />
-        <span className="dm-ring dm-ring-inner" />
-      </div>
-
-      {/* Glassmorphic navigation */}
+    <>
+      {/* Glassmorphic navigation — outside .dm-hero stacking context so it always stays above every section */}
       <nav className={`dm-nav${scrolled ? ' is-scrolled' : ''}`} aria-label="Principal">
         <a className="dm-mark" href="#" aria-label="Daniela Morales, inicio">
           {hero.brandMark}
@@ -110,6 +95,22 @@ export default function Hero() {
           </a>
         </div>
       </nav>
+
+      <section ref={sectionRef} className="dm-hero" aria-labelledby="nombre">
+        {/* Ambient interactive atmosphere */}
+        <div className="dm-atmosphere" aria-hidden="true">
+          <span className="dm-orb dm-orb-1" />
+          <span className="dm-orb dm-orb-2" />
+          <span className="dm-orb dm-orb-3" />
+          <span className="dm-spotlight" />
+          <span className="dm-grain" />
+        </div>
+
+        {/* Architectural halo rings behind portrait */}
+        <div className="dm-halo" aria-hidden="true">
+          <span className="dm-ring dm-ring-outer" />
+          <span className="dm-ring dm-ring-inner" />
+        </div>
 
       {/* Main studio portrait with multi-layer parallax */}
       <div className="dm-portrait">
@@ -231,5 +232,6 @@ export default function Hero() {
         </a>
       </div>
     </section>
+    </>
   );
 }

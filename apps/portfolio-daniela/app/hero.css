@@ -130,22 +130,24 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: 40;
+  z-index: 60;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 24px 5%;
   gap: 24px;
-  transition: background-color 0.35s ease, padding 0.35s ease, border-color 0.35s ease, backdrop-filter 0.35s ease;
+  color: var(--plum);
+  transition: background-color 0.35s ease, padding 0.35s ease, border-color 0.35s ease, backdrop-filter 0.35s ease, box-shadow 0.35s ease;
   border-bottom: 1px solid transparent;
 }
 
 .dm-nav.is-scrolled {
   padding: 14px 5%;
-  background: rgba(250, 245, 241, 0.82);
+  background: rgba(250, 245, 241, 0.92);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border-bottom-color: rgba(168, 117, 128, 0.24);
+  border-bottom-color: rgba(168, 117, 128, 0.28);
+  box-shadow: 0 8px 24px rgba(80, 57, 67, 0.06);
 }
 
 .dm-mark {

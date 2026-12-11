@@ -1,0 +1,2 @@
+# Generate a random AUTH_SECRET (at least 32 characters); do not use this placeholder.
+AUTH_SECRET=REPLACE_WITH_RANDOM_LOCAL_SECRET

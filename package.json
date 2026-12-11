@@ -1,0 +1,32 @@
+{
+  "name": "ugc-portfolio-platform",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": "^24.19.0 || ^26.13.1"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @ugc/api --filter @ugc/portfolio-caro --filter @ugc/portfolio-daniela --filter @ugc/admin dev",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @ugc/api test && pnpm --filter @ugc/portfolio-daniela test",
+    "build": "pnpm build:api && pnpm --filter @ugc/portfolio-caro build && pnpm --filter @ugc/admin build && pnpm --filter @ugc/portfolio-daniela build",
+    "build:api": "node scripts/check-runtime-dependencies.mjs",
+    "db:migrate": "pnpm --filter @ugc/api db:migrate",
+    "db:seed": "pnpm --filter @ugc/api db:seed"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "24.19.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "undici@<7.30.1": "7.30.1",
+      "sharp@<0.35.5": "0.35.5"
+    },
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp",
+      "workerd"
+    ]
+  }
+}

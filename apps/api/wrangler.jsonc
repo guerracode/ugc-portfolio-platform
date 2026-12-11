@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ugc-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-16",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "vars": {
+    "PUBLIC_ORIGINS": "http://localhost:3000,http://localhost:3002",
+    "AUTH_ENV": "local",
+    "AUTH_BASE_URL": "http://localhost:8787",
+    "ADMIN_ORIGIN": "http://localhost:3001",
+    "MAX_VIDEO_BYTES": "100000000",
+    "MAX_IMAGE_BYTES": "15000000"
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "ugc-platform",
+    "database_id": "REPLACE_WITH_REAL_D1_ID",
+    "migrations_dir": "../../packages/database/migrations",
+    "remote": false
+  }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "replace-with-real-r2-bucket", "remote": false }]
+}

@@ -1,0 +1,80 @@
+'use client';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Icon } from './icons';
+import { MediaPreview } from './media-preview';
+import { newSlug, type Overview, type Project, type Media, type Notice, type Status } from './cms-types';
+
+type Props = {
+  project: Project | null; initialMediaId: string; data: Overview; api: string; busy: boolean; notice: Notice; progress: number;
+  onClose: () => void; onSave: (body: Omit<Project, 'id'>, id?: string) => Promise<boolean>;
+  onUpload: (file: File, alt: string, cover?: boolean) => Promise<string | undefined>;
+};
+export function ProjectEditor({ project, initialMediaId, data, api, busy, notice, progress, onClose, onSave, onUpload }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [step, setStep] = useState(0);
+  const [title, setTitle] = useState(project?.title ?? '');
+  const [description, setDescription] = useState(project?.description ?? '');
+  const [mediaId, setMediaId] = useState(project?.mediaId ?? initialMediaId);
+  const [categoryId, setCategoryId] = useState(project?.categoryId ?? '');
+  const [thumbnailId, setThumbnailId] = useState(project?.thumbnailId ?? '');
+  const [status, setStatus] = useState<Status>(project?.status ?? 'draft');
+  const [sortOrder, setSortOrder] = useState(project?.sortOrder ?? data.projects.length);
+  const [localError, setLocalError] = useState('');
+  const ready = data.media.filter(m => m.state === 'ready');
+  const selected = ready.find(m => m.id === mediaId);
+  const cover = ready.find(m => m.id === thumbnailId);
+  useEffect(() => { dialog.current?.showModal(); }, []);
+  function requestClose(){
+    if(busy)return;
+    const dirty=title!==(project?.title??'')||description!==(project?.description??'')||mediaId!==(project?.mediaId??initialMediaId)||categoryId!==(project?.categoryId??'')||thumbnailId!==(project?.thumbnailId??'')||status!==(project?.status??'draft')||sortOrder!==(project?.sortOrder??data.projects.length);
+    if(!dirty||window.confirm('¿Salir sin guardar el proyecto? Los archivos que subiste seguirán en tu biblioteca.'))onClose();
+  }
+  async function pickFile(file: File | undefined, isCover = false) {
+    if (!file || busy) return;
+    setLocalError('');
+    const id = await onUpload(file, file.name.replace(/\.[^.]+$/, ''), isCover);
+    if (id) { if (isCover) setThumbnailId(id); else setMediaId(id); }
+  }
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (step === 1 && !title.trim()) { setLocalError('Dale un título a este proyecto.'); return; }
+    setLocalError('');
+    if (step < 2) { setStep(step + 1); return; }
+    if (!mediaId) { setLocalError('Elige una foto o un vídeo para este proyecto.'); setStep(0); return; }
+    const ok = await onSave({ slug: project?.slug ?? newSlug(title), title: title.trim(), description, mediaId, categoryId: categoryId || null, thumbnailId: thumbnailId || null, status, sortOrder }, project?.id);
+    if (ok) onClose();
+  }
+  return <dialog ref={dialog} className="editor-dialog" aria-labelledby="editor-title" onCancel={e => {e.preventDefault();requestClose();}}>
+    <div className="dialog-header"><div><span className="eyebrow">TU TRABAJO, BIEN CONTADO</span><h2 id="editor-title">{project ? 'Editar proyecto' : 'Un nuevo proyecto'}</h2></div><button className="icon-button" type="button" onClick={requestClose} disabled={busy} aria-label="Cerrar editor"><Icon name="close"/></button></div>
+    <ol className="wizard-steps">{['Contenido', 'Detalles', 'Revisión'].map((label, index) => <li key={label} className={step === index ? 'current' : step > index ? 'complete' : ''} aria-current={step === index ? 'step' : undefined}><span>{step > index ? <Icon name="check" size={14}/> : index + 1}</span>{label}</li>)}</ol>
+    <form onSubmit={submit}>
+      <div className="dialog-body">
+        {(localError || notice?.tone === 'error') && <p className="notice error" role="alert">{localError || notice?.text}</p>}
+        {step === 0 && <>
+          <h3>¿Qué quieres mostrar?</h3><p className="muted">Elige el vídeo o la foto principal de este trabajo. Puedes subirlo aquí mismo.</p>
+          <label className={`dropzone compact ${busy ? 'is-busy' : ''}`} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void pickFile(e.dataTransfer.files[0]); }}>
+            <Icon name="upload" size={25}/><strong>{busy ? `Subiendo… ${progress}%` : 'Sube una foto o un vídeo'}</strong><span>Arrástralo aquí o haz clic para elegirlo</span><small>MP4, WebM, JPG, PNG o WebP</small>
+            <input type="file" aria-label="Subir archivo principal" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" disabled={busy} onChange={e => { void pickFile(e.target.files?.[0]); e.target.value = ''; }}/>
+          </label>
+          {ready.length > 0 && <><div className="section-label">O ELIGE DE TUS ARCHIVOS</div><div className="picker-grid">{ready.map(m => <button type="button" key={m.id} className={`picker-item ${mediaId === m.id ? 'selected' : ''}`} aria-pressed={mediaId === m.id} disabled={busy} onClick={() => setMediaId(m.id)}><div className="picker-preview"><MediaPreview media={m} api={api}/>{mediaId === m.id && <span className="selection-check"><Icon name="check" size={14}/></span>}</div><span className="truncate">{m.filename}</span></button>)}</div></>}
+        </>}
+        {step === 1 && <>
+          <h3>Cuéntanos sobre este trabajo</h3><p className="muted">No necesitas escribir mucho. Un buen título y un poco de contexto son suficientes.</p>
+          <label>Título del proyecto<input autoFocus value={title} onChange={e => setTitle(e.target.value)} placeholder="Ej. Rutina de skincare para una marca de belleza" required maxLength={160}/></label>
+          <label>¿De qué trata?<textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Cuenta qué creaste, para quién y qué querías transmitir." maxLength={5000} rows={4}/></label>
+          <label>Categoría <span className="optional">opcional</span><select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Sin categoría por ahora</option>{data.categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+          {selected?.kind === 'video' && <div className="cover-field"><div><strong>Portada del vídeo <span className="optional">opcional</span></strong><p className="field-help">Es la imagen que se ve antes de darle play. Sube una foto o elige una que ya tengas.</p></div><select aria-label="Portada del vídeo" value={thumbnailId} onChange={e => setThumbnailId(e.target.value)}><option value="">Sin portada personalizada</option>{ready.filter(m => m.kind === 'image').map(m => <option key={m.id} value={m.id}>{m.filename}</option>)}</select><label className="file-link">Subir una imagen de portada<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { void pickFile(e.target.files?.[0], true); e.target.value = ''; }}/></label>{cover && <div className="cover-preview"><MediaPreview media={cover} api={api}/></div>}</div>}
+          <details className="advanced"><summary>Orden en mi portafolio</summary><label>Posición<input type="number" min={0} max={100000} value={sortOrder} onChange={e => setSortOrder(Number(e.target.value))}/><small>Los números menores aparecen primero.</small></label></details>
+        </>}
+        {step === 2 && <>
+          <h3>Un último vistazo</h3><p className="muted">Así quedará este trabajo. Tú decides cuándo compartirlo.</p>
+          <article className="review-card"><div><MediaPreview media={cover ?? selected} api={api}/></div><div><span className="eyebrow">{data.categories.find(c => c.id === categoryId)?.name ?? 'TU PROYECTO'}</span><h4>{title}</h4><p>{description || 'Sin descripción adicional.'}</p></div></article>
+          <fieldset className="visibility-options"><legend>¿Cómo quieres guardarlo?</legend><label className={status !== 'published' ? 'chosen' : ''}><input type="radio" name="visibility" checked={status !== 'published'} onChange={() => setStatus('draft')}/><span><strong>Guardar como borrador</strong><small>Solo tú y tu equipo pueden verlo.</small></span></label><label className={status === 'published' ? 'chosen' : ''}><input type="radio" name="visibility" checked={status === 'published'} disabled={data.storage.status !== 'published'} onChange={() => setStatus('published')}/><span><strong>Publicar en mi portafolio</strong><small>Será visible para las personas que visiten tu página.</small></span></label></fieldset>
+          {data.storage.status !== 'published' && <p className="notice info">{data.role==='owner'?'Tu portafolio está oculto. Guarda este proyecto como borrador y activa tu página desde «Mi perfil» cuando estés lista.':'Tu portafolio está oculto. Puedes guardar un borrador; la titular necesita activar la página antes de publicarlo.'}</p>}
+        </>}
+        {busy && <div className="upload-progress" role="status"><progress aria-label="Avance de la carga" max={100} value={progress}/><span>{progress === 100 ? 'Preparando tu archivo…' : 'Guardando, espera un momento…'}</span></div>}
+      </div>
+      <footer className="dialog-footer"><button type="button" className="button secondary" disabled={busy} onClick={() => step === 0 ? requestClose() : setStep(step - 1)}>{step === 0 ? 'Cancelar' : 'Atrás'}</button><button className="button primary" disabled={busy || (step === 0 && !selected)}>{busy ? 'Un momento…' : step < 2 ? 'Continuar' : project ? 'Guardar cambios' : status === 'published' ? 'Publicar proyecto' : 'Guardar borrador'}{!busy && <Icon name={step < 2 ? 'arrow' : 'check'} size={17}/>}</button></footer>
+    </form>
+  </dialog>;
+}

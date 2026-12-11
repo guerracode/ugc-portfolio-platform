@@ -2,6 +2,7 @@ import Hero from './hero';
 import FeaturedReels from './featured-reels';
 import Portfolio from './portfolio';
 import Motion from './motion';
+import ScrollGuide from './scroll-guide';
 import { DEMO_SITE_CONTENT } from './demo-data';
 
 export default function Page() {
@@ -170,6 +171,7 @@ export default function Page() {
         <p>Daniela Morales · {contact.location}</p>
         <a href="#">Volver arriba ↑</a>
       </footer>
+      <ScrollGuide />
       <Motion />
     </>
   );

@@ -244,8 +244,10 @@ h2 {
 .featured-reels-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px;
+  gap: 28px;
   align-items: center;
+  max-width: 900px;
+  margin-inline: auto;
 }
 
 .featured-reel-card {
@@ -253,25 +255,28 @@ h2 {
 }
 
 .featured-reel-card.is-center {
-  transform: translateY(-20px);
+  transform: translateY(-14px);
 }
 
 .featured-reel-card:hover {
-  transform: translateY(-8px);
+  transform: translateY(-6px);
 }
 
 .featured-reel-card.is-center:hover {
-  transform: translateY(-28px);
+  transform: translateY(-20px);
 }
 
 .featured-reel-shell {
   position: relative;
-  border-radius: 26px;
+  border-radius: 24px;
   overflow: hidden;
   aspect-ratio: 9 / 16;
+  height: min(62svh, 490px);
+  max-width: 100%;
+  margin-inline: auto;
   background: #2b1f25;
-  border: 6px solid var(--ivory);
-  box-shadow: 0 26px 60px rgba(80, 57, 67, 0.16);
+  border: 5px solid var(--ivory);
+  box-shadow: 0 22px 52px rgba(80, 57, 67, 0.16);
 }
 
 .featured-reel-shell video {
@@ -443,6 +448,8 @@ h2 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px;
+  max-width: 1120px;
+  margin-inline: auto;
 }
 
 .reel-grid .project:nth-child(even) {
@@ -455,6 +462,14 @@ h2 {
   border-radius: 18px;
   background: var(--blush);
   box-shadow: 0 18px 40px rgba(80, 57, 67, 0.08);
+}
+
+.project-reel .project-frame {
+  aspect-ratio: 9 / 16;
+  height: min(54svh, 420px);
+  max-width: 100%;
+  margin-inline: auto;
+  background: #2e2027;
 }
 
 .project-image-trigger {
@@ -478,7 +493,10 @@ h2 {
 }
 
 .project-reel video {
+  width: 100%;
+  height: 100%;
   aspect-ratio: 9 / 16;
+  object-fit: cover;
   background: #2e2027;
 }
 

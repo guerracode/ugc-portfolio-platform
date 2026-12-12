@@ -437,11 +437,13 @@ h2 {
 .project-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 44px;
+  gap: 36px;
+  max-width: 860px;
+  margin-inline: auto;
 }
 
 .project:nth-child(even) {
-  padding-top: 52px;
+  padding-top: 28px;
 }
 
 .reel-grid {
@@ -464,6 +466,13 @@ h2 {
   box-shadow: 0 18px 40px rgba(80, 57, 67, 0.08);
 }
 
+.project:not(.project-reel) .project-frame {
+  aspect-ratio: 3 / 4;
+  height: min(58svh, 460px);
+  max-width: 100%;
+  margin-inline: auto;
+}
+
 .project-reel .project-frame {
   aspect-ratio: 9 / 16;
   height: min(54svh, 420px);
@@ -475,6 +484,7 @@ h2 {
 .project-image-trigger {
   display: block;
   width: 100%;
+  height: 100%;
   padding: 0;
   border: 0;
   background: transparent;
@@ -485,8 +495,8 @@ h2 {
 .project video,
 .no-media {
   width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 5;
+  height: 100%;
+  aspect-ratio: 3 / 4;
   object-fit: cover;
   background: var(--blush);
   transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
@@ -692,9 +702,9 @@ h2 {
 .about-image img {
   width: 100%;
   height: auto;
-  max-height: 580px;
-  object-fit: cover;
-  object-position: top center;
+  max-height: min(60svh, 480px);
+  object-fit: contain;
+  object-position: bottom center;
 }
 
 .about-accent-card {

@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { fileTypeFromBuffer } from 'file-type';
 import { z } from 'zod';
-import { projectInputSchema, categoryInputSchema, uploadInputSchema, siteConfigSchema, collectSiteConfigMediaIds, contactMessageStatusSchema } from '@ugc/shared';
+import { projectInputSchema, categoryInputSchema, uploadInputSchema, siteConfigSchema, collectSiteConfigMediaIds, contactMessageStatusSchema, slugSchema } from '@ugc/shared';
 import type { AuthBindings } from './auth';
 
 export type Principal = { userId:string; authId:string; sessionId:string; email:string; name:string };
@@ -37,17 +37,50 @@ cms.get('/overview',async c=>{
     c.env.DB.prepare('SELECT id,slug,title,description,published_date AS publishedDate,metrics_label AS metricsLabel,status,sort_order AS sortOrder,category_id AS categoryId,media_id AS mediaId,(SELECT media_id FROM project_thumbnails WHERE project_id=portfolio_items.id AND tenant_id=portfolio_items.tenant_id) AS thumbnailId FROM portfolio_items WHERE tenant_id=? ORDER BY sort_order,id').bind(tenant.id),
     c.env.DB.prepare('SELECT id,slug,name,status,sort_order AS sortOrder FROM categories WHERE tenant_id=? ORDER BY sort_order,id').bind(tenant.id),
     c.env.DB.prepare('SELECT id,kind,alt,byte_size AS size,mime_type AS mime,file_name AS filename,purpose,upload_state AS state,created_at AS createdAt FROM media WHERE tenant_id=? ORDER BY created_at DESC,id').bind(tenant.id),
-    c.env.DB.prepare('SELECT storage_limit_bytes AS quota,display_name AS displayName,headline,bio,status,(SELECT COALESCE(SUM(byte_size),0) FROM media WHERE tenant_id=tenants.id) AS used FROM tenants WHERE id=?').bind(tenant.id),
+    c.env.DB.prepare('SELECT slug, storage_limit_bytes AS quota,display_name AS displayName,headline,bio,status,(SELECT COALESCE(SUM(byte_size),0) FROM media WHERE tenant_id=tenants.id) AS used FROM tenants WHERE id=?').bind(tenant.id),
     c.env.DB.prepare("SELECT COUNT(*) AS unread FROM contact_messages WHERE tenant_id=? AND status='unread'").bind(tenant.id),
+    c.env.DB.prepare('SELECT hostname, verified_at AS verifiedAt FROM domains WHERE tenant_id=? ORDER BY created_at ASC LIMIT 1').bind(tenant.id),
   ]);
-  return c.json({role:tenant.role,projects:result[0]?.results,categories:result[1]?.results,media:result[2]?.results,storage:result[3]?.results[0],unreadMessages:Number((result[4]?.results[0] as {unread?:number}|undefined)?.unread ?? 0),partBytes:PART_BYTES});
+  return c.json({
+    role:tenant.role,
+    projects:result[0]?.results,
+    categories:result[1]?.results,
+    media:result[2]?.results,
+    storage:result[3]?.results[0],
+    unreadMessages:Number((result[4]?.results[0] as {unread?:number}|undefined)?.unread ?? 0),
+    customDomain:(result[5]?.results[0] as {hostname:string;verifiedAt:string|null}|undefined) ?? null,
+    partBytes:PART_BYTES,
+  });
 });
+const RESERVED_SLUGS = new Set(['admin','api','auth','login','logout','dashboard','tarifario','health','static','assets','_next','public','private','media','contact']);
+const hostnameRegex = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 cms.post('/profile',async c=>{
   if(c.get('tenant').role!=='owner') return c.json({error:'Owner required'},403);
-  const data=z.object({displayName:z.string().trim().min(1).max(120),headline:z.string().max(300),bio:z.string().max(5000),status:z.enum(['draft','published','archived'])}).strict().safeParse(await c.req.json().catch(()=>null));
+  const data=z.object({
+    displayName:z.string().trim().min(1).max(120),
+    headline:z.string().max(300),
+    bio:z.string().max(5000),
+    status:z.enum(['draft','published','archived']),
+    slug:slugSchema.optional(),
+    customDomain:z.string().trim().max(253).optional(),
+  }).strict().safeParse(await c.req.json().catch(()=>null));
   if(!data.success) return c.json({error:'Invalid profile'},400);
-  const d=data.data;
-  await c.env.DB.prepare('UPDATE tenants SET display_name=?,headline=?,bio=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(d.displayName,d.headline,d.bio,d.status,c.get('tenant').id).run();
+  const d=data.data,t=c.get('tenant').id;
+  if(d.slug && RESERVED_SLUGS.has(d.slug)) return c.json({error:'Reserved URL slug'},400);
+  const cleanDomain=d.customDomain!==undefined?d.customDomain.toLowerCase().replace(/^https?:\/\//,'').replace(/\/.*$/,'').trim():undefined;
+  if(cleanDomain && !hostnameRegex.test(cleanDomain)) return c.json({error:'Invalid custom domain'},400);
+  const statements:D1PreparedStatement[]=[
+    d.slug
+      ? c.env.DB.prepare('UPDATE tenants SET slug=?,display_name=?,headline=?,bio=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(d.slug,d.displayName,d.headline,d.bio,d.status,t)
+      : c.env.DB.prepare('UPDATE tenants SET display_name=?,headline=?,bio=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(d.displayName,d.headline,d.bio,d.status,t),
+  ];
+  if(cleanDomain!==undefined){
+    statements.push(c.env.DB.prepare('DELETE FROM domains WHERE tenant_id=?').bind(t));
+    if(cleanDomain){
+      statements.push(c.env.DB.prepare('INSERT INTO domains(id,tenant_id,hostname) VALUES(?,?,?)').bind(crypto.randomUUID(),t,cleanDomain));
+    }
+  }
+  await c.env.DB.batch(statements);
   return c.json({ok:true});
 });
 cms.get('/site-config',async c=>{

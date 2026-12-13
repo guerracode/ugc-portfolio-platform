@@ -9,7 +9,7 @@ interface Challenge {
 }
 
 export default function ContactForm() {
-  const { config } = useSite();
+  const { config, activeSlug } = useSite();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [brand, setBrand] = useState('');
@@ -25,7 +25,7 @@ export default function ContactForm() {
   const [error, setError] = useState('');
 
   const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8787').replace(/\/$/, '');
-  const slug = process.env.NEXT_PUBLIC_PORTFOLIO_SLUG ?? 'daniela-morales';
+  const slug = activeSlug || (process.env.NEXT_PUBLIC_PORTFOLIO_SLUG ?? 'daniela-morales');
 
   const loadChallenge = useCallback(async () => {
     try {

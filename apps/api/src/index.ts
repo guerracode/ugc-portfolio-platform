@@ -25,6 +25,15 @@ app.use('/api/public/*', async (c, next) => {
   })(c, next);
 });
 app.get('/health', c => c.json({ status: 'ok' }));
+app.get('/api/public/resolve-host', async c => {
+  const host = (c.req.query('host') ?? '').trim().toLowerCase().replace(/:\d+$/, '');
+  if (!host || host.length > 253) return c.json({ error: 'Invalid host' }, 400);
+  const row = await c.env.DB.prepare(`SELECT t.slug FROM domains d
+    JOIN tenants t ON t.id = d.tenant_id
+    WHERE d.hostname = ? AND t.status = 'published'`).bind(host).first<{ slug: string }>();
+  if (!row) return c.json({ error: 'Domain not found' }, 404);
+  return c.json({ slug: row.slug });
+});
 app.get('/api/public/portfolios/:slug', async c => {
   const parsed = slugSchema.safeParse(c.req.param('slug'));
   if (!parsed.success) return c.json({ error: 'Invalid slug' }, 400);

@@ -84,7 +84,7 @@ function ProjectCard({
 export type PortfolioBlock = 'videos' | 'photography' | 'brands' | 'services' | 'all';
 
 export default function Portfolio({ section = 'all' }: { section?: PortfolioBlock }) {
-  const { config } = useSite();
+  const { config, activeSlug } = useSite();
   const [data, setData] = useState<PublicPortfolio>(DEMO_SITE_CONTENT.portfolio);
   const [isDemoPreview, setIsDemoPreview] = useState(true);
   const [category, setCategory] = useState('all');
@@ -98,7 +98,7 @@ export default function Portfolio({ section = 'all' }: { section?: PortfolioBloc
     (async () => {
       try {
         const slug = slugSchema.parse(
-          process.env.NEXT_PUBLIC_PORTFOLIO_SLUG ?? 'daniela-morales'
+          activeSlug || (process.env.NEXT_PUBLIC_PORTFOLIO_SLUG ?? 'daniela-morales')
         );
         const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8787';
         const response = await fetch(
@@ -123,7 +123,7 @@ export default function Portfolio({ section = 'all' }: { section?: PortfolioBloc
       clearTimeout(timer);
       controller.abort();
     };
-  }, []);
+  }, [activeSlug]);
 
   useEffect(() => {
     if (!selected) return;

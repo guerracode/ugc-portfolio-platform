@@ -17,7 +17,8 @@ function formatMxn(amount: number) {
 }
 
 export default function TarifarioClient() {
-  const { config } = useSite();
+  const { config, basePath } = useSite();
+  const portfolioHome = basePath || '/';
   const data = config.tarifario;
   const allPackages = useMemo(
     () => [...data.packages, ...data.monthlyPlans],
@@ -358,7 +359,7 @@ export default function TarifarioClient() {
                 >
                   {copied ? 'Resumen copiado ✓' : 'Copiar resumen de cotización'}
                 </button>
-                <Link href="/" className="tr-nav-link">
+                <Link href={portfolioHome} className="tr-nav-link">
                   Explorar portafolio completo ↗
                 </Link>
               </div>
@@ -379,13 +380,13 @@ export default function TarifarioClient() {
       {/* Top private bar */}
       <header className="tr-nav">
         <div className="tr-nav-left">
-          <Link href="/" className="tr-mark" aria-label="Ir al portafolio de Daniela Morales">
+          <Link href={portfolioHome} className="tr-mark" aria-label="Ir al portafolio de Daniela Morales">
             DM<span>.</span>
           </Link>
           <span className="tr-private-badge">{data.eyebrow}</span>
         </div>
         <div className="tr-nav-actions">
-          <Link href="/" className="tr-nav-link">
+          <Link href={portfolioHome} className="tr-nav-link">
             Ver portafolio ↗
           </Link>
           <button

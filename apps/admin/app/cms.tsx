@@ -14,11 +14,11 @@ type View = 'home' | 'portfolio' | 'messages' | 'media' | 'design' | 'tarifario'
 const navigation: { id: View; name: string; icon: IconName }[] = [
   { id: 'home', name: 'Inicio', icon: 'home' },
   { id: 'portfolio', name: 'Mi Portafolio', icon: 'projects' },
-  { id: 'messages', name: 'Mensajes', icon: 'mail' },
   { id: 'media', name: 'Fotos y vídeos', icon: 'media' },
   { id: 'design', name: 'Diseño y estilo', icon: 'spark' },
   { id: 'tarifario', name: 'Tarifario privado', icon: 'file' },
   { id: 'profile', name: 'Mi perfil', icon: 'user' },
+  { id: 'messages', name: 'Mensajes', icon: 'mail' },
 ];
 const headings: Record<View, [string, string]> = {
   home: ['Un espacio para lo que creas.', 'Organiza tu contenido y dale forma a tu portafolio, a tu ritmo.'],
@@ -293,7 +293,29 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
     await operation(() => request(`/media/${oldId}/delete`, {}), 'Archivo reemplazado.');
     return true;
   }
-  function saveProfile(e: FormEvent<HTMLFormElement>) { e.preventDefault(); const f = new FormData(e.currentTarget); void operation(() => request('/profile', { displayName: f.get('displayName'), headline: f.get('headline'), bio: f.get('bio'), status: f.has('visible') ? 'published' : 'draft' }), 'Tu perfil está actualizado.'); }
+  function saveProfile(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const slugValue = String(f.get('slug') ?? '').trim().toLowerCase();
+    const domainValue = String(f.get('customDomain') ?? '').trim().toLowerCase();
+    void operation(
+      () =>
+        request('/profile', {
+          displayName: f.get('displayName'),
+          headline: f.get('headline'),
+          bio: f.get('bio'),
+          status: f.has('visible') ? 'published' : 'draft',
+          ...(slugValue ? { slug: slugValue } : {}),
+          customDomain: domainValue,
+        }),
+      'Tu perfil, URL y configuración de dominio se actualizaron.'
+    );
+  }
+  const portfolioBase = (process.env.NEXT_PUBLIC_PORTFOLIO_BASE_URL ?? 'http://localhost:3002').replace(/\/$/, '');
+  const currentSlug = data?.storage.slug ?? 'daniela-morales';
+  const defaultPortfolioUrl = `${portfolioBase}/${currentSlug}`;
+  const defaultTarifarioUrl = `${portfolioBase}/${currentSlug}/tarifario`;
+  const customDomainUrl = data?.customDomain?.hostname ? `https://${data.customDomain.hostname}` : null;
   function updateSiteConfig(next: SiteConfig) { setSiteConfig(next); setSiteDirty(true); }
   function saveSiteConfig() { void operation(() => request('/site-config', siteConfig), 'Cambios guardados y sincronizados con tu portafolio.'); }
   function setMessageStatus(id: string, status: ContactMessageStatus) { void operation(() => request(`/messages/${id}/status`, { status }), 'Estado del mensaje actualizado.'); }
@@ -360,7 +382,136 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
       </>}
       {view === 'design' && <DesignEditor theme={siteConfig.theme} disabled={!writable || busy} onChange={(theme) => updateSiteConfig({ ...siteConfig, theme })} />}
       {view === 'tarifario' && <TarifarioEditor tarifario={siteConfig.tarifario} disabled={!writable || busy} onChange={(tarifario) => updateSiteConfig({ ...siteConfig, tarifario })} />}
-      {view === 'profile' && <section className="surface profile-surface"><div className="profile-intro"><span className="profile-avatar">{data.storage.displayName.slice(0, 1).toUpperCase()}</span><h2>{data.storage.displayName}</h2><span className={`badge ${data.storage.status === 'published' ? 'published' : 'draft'}`}>{data.storage.status === 'published' ? 'Portafolio visible' : 'Portafolio oculto'}</span><p>Tu presentación aparece al inicio de tu página.</p></div>{data.role === 'owner' ? <form onSubmit={saveProfile} className="profile-form"><label>Tu nombre público<input name="displayName" defaultValue={data.storage.displayName} required maxLength={120}/></label><label>Una frase que te represente<input name="headline" defaultValue={data.storage.headline} placeholder="Creo contenido que se siente real." maxLength={300}/></label><label>Un poco sobre ti<textarea name="bio" defaultValue={data.storage.bio} rows={5} placeholder="Tu estilo, tus intereses y lo que hace único tu contenido." maxLength={5000}/></label><label className="visibility-switch"><input type="checkbox" name="visible" defaultChecked={data.storage.status === 'published'}/><span><strong>Mostrar mi portafolio en internet</strong><small>Solo se mostrarán los proyectos que hayas publicado. Tus borradores siguen siendo privados.</small></span></label><div className="form-actions"><button className="button primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar mi perfil'}<Icon name="check" size={17}/></button></div></form> : <div><p>{data.storage.headline}</p><p>{data.storage.bio}</p><p className="notice info">Solo la titular del portafolio puede editar esta presentación y activar su página.</p></div>}</section>}
+      {view === 'profile' && (
+        <section className="surface profile-surface">
+          <div className="profile-intro">
+            <span className="profile-avatar">
+              {data.storage.displayName.slice(0, 1).toUpperCase()}
+            </span>
+            <h2>{data.storage.displayName}</h2>
+            <span
+              className={`badge ${
+                data.storage.status === 'published' ? 'published' : 'draft'
+              }`}
+            >
+              {data.storage.status === 'published' ? 'Portafolio visible' : 'Portafolio oculto'}
+            </span>
+            <p>Tu presentación, tu enlace público y tu dominio propio.</p>
+            <div className="url-links-box">
+              <span className="eyebrow">TUS ENLACES DIRECTOS</span>
+              <a href={defaultPortfolioUrl} target="_blank" rel="noopener noreferrer">
+                Portafolio ↗<small>{defaultPortfolioUrl}</small>
+              </a>
+              <a href={defaultTarifarioUrl} target="_blank" rel="noopener noreferrer">
+                Tarifario privado ↗<small>{defaultTarifarioUrl}</small>
+              </a>
+              {customDomainUrl && (
+                <a href={customDomainUrl} target="_blank" rel="noopener noreferrer">
+                  Dominio propio ↗<small>{customDomainUrl}</small>
+                </a>
+              )}
+            </div>
+          </div>
+          {data.role === 'owner' ? (
+            <form key={`${currentSlug}-${data.customDomain?.hostname ?? ''}`} onSubmit={saveProfile} className="profile-form">
+              <label>
+                Tu nombre público
+                <input
+                  name="displayName"
+                  defaultValue={data.storage.displayName}
+                  required
+                  maxLength={120}
+                />
+              </label>
+              <label>
+                Una frase que te represente
+                <input
+                  name="headline"
+                  defaultValue={data.storage.headline}
+                  placeholder="Creo contenido que se siente real."
+                  maxLength={300}
+                />
+              </label>
+              <label>
+                Un poco sobre ti
+                <textarea
+                  name="bio"
+                  defaultValue={data.storage.bio}
+                  rows={4}
+                  placeholder="Tu estilo, tus intereses y lo que hace único tu contenido."
+                  maxLength={5000}
+                />
+              </label>
+
+              <div className="url-settings-card">
+                <span className="eyebrow">DIRECCIÓN WEB Y DOMINIO PROPIO</span>
+                <label>
+                  Tu enlace personalizado (slug)
+                  <div className="slug-input-row">
+                    <span>{portfolioBase.replace(/^https?:\/\//, '')}/</span>
+                    <input
+                      name="slug"
+                      defaultValue={currentSlug}
+                      required
+                      pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                      maxLength={80}
+                      placeholder="daniela-morales"
+                    />
+                  </div>
+                  <small>
+                    Solo minúsculas, números y guiones. Tu tarifario usará automáticamente{' '}
+                    <code>/{currentSlug}/tarifario</code>.
+                  </small>
+                </label>
+
+                <label>
+                  Dominio propio <span className="optional">opcional</span>
+                  <input
+                    name="customDomain"
+                    defaultValue={data.customDomain?.hostname ?? ''}
+                    placeholder="Ej. danielamorales.com"
+                    maxLength={253}
+                  />
+                  <small>
+                    Si tienes dominio propio, escríbelo aquí (sin https://) y apunta un registro{' '}
+                    <code>CNAME</code> hacia tu plataforma para usar tu dominio en todo el portafolio
+                    y <code>/tarifario</code>.
+                  </small>
+                </label>
+              </div>
+
+              <label className="visibility-switch">
+                <input
+                  type="checkbox"
+                  name="visible"
+                  defaultChecked={data.storage.status === 'published'}
+                />
+                <span>
+                  <strong>Mostrar mi portafolio en internet</strong>
+                  <small>
+                    Solo se mostrarán los reels y fotos que hayas publicado. Tus borradores siguen
+                    siendo privados.
+                  </small>
+                </span>
+              </label>
+              <div className="form-actions">
+                <button className="button primary" disabled={busy}>
+                  {busy ? 'Guardando…' : 'Guardar mi perfil'}
+                  <Icon name="check" size={17} />
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div>
+              <p>{data.storage.headline}</p>
+              <p>{data.storage.bio}</p>
+              <p className="notice info">
+                Solo la titular del portafolio puede editar esta presentación, su URL y su dominio.
+              </p>
+            </div>
+          )}
+        </section>
+      )}
     </>}
     <footer className="workspace-footer"><span>Hecho para darle espacio a tu creatividad.</span><span>UGC Studio <Icon name="spark" size={12}/></span></footer></main>
     {editor && data && <ProjectEditor project={editor.project} initialMediaId={editor.mediaId} kindFilter={editor.kindFilter} data={data} api={api} busy={busy} notice={notice} progress={progress} onClose={() => { setEditor(null); setView('portfolio'); }} onSave={saveProject} onUpload={uploadFile} onCreateCategory={(name) => saveInlineCategory(name, true)}/>}

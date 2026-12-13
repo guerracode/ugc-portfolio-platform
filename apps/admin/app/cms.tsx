@@ -9,6 +9,7 @@ import { DesignEditor } from './editors/design-editor';
 import { PortfolioBuilder } from './editors/portfolio-builder';
 import { TarifarioEditor } from './editors/tarifario-editor';
 import { MessagesInbox } from './editors/messages-inbox';
+import { DomainWizard } from './editors/domain-wizard';
 
 type View = 'home' | 'portfolio' | 'messages' | 'media' | 'design' | 'tarifario' | 'profile';
 const navigation: { id: View; name: string; icon: IconName }[] = [
@@ -196,6 +197,7 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
   const [notice, setNotice] = useState<Notice>(null), [busy, setBusy] = useState(false), [progress, setProgress] = useState(0);
   const [editor, setEditor] = useState<{ project: Project | null; mediaId: string; kindFilter?: 'video' | 'image' | undefined } | null>(null), [showUpload, setShowUpload] = useState(false);
   const [editingMedia, setEditingMedia] = useState<Media | null>(null);
+  const [showDomainWizard, setShowDomainWizard] = useState(false);
   const [mediaFilter, setMediaFilter] = useState('all');
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG), [siteDirty, setSiteDirty] = useState(false);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
@@ -297,7 +299,6 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const slugValue = String(f.get('slug') ?? '').trim().toLowerCase();
-    const domainValue = String(f.get('customDomain') ?? '').trim().toLowerCase();
     void operation(
       () =>
         request('/profile', {
@@ -306,9 +307,26 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
           bio: f.get('bio'),
           status: f.has('visible') ? 'published' : 'draft',
           ...(slugValue ? { slug: slugValue } : {}),
-          customDomain: domainValue,
         }),
-      'Tu perfil, URL y configuración de dominio se actualizaron.'
+      'Tu perfil y URL personalizada se actualizaron.'
+    );
+  }
+  async function saveCustomDomain(domain: string) {
+    if (!data) return false;
+    return (
+      (await operation(
+        () =>
+          request('/profile', {
+            displayName: data.storage.displayName,
+            headline: data.storage.headline,
+            bio: data.storage.bio,
+            status: data.storage.status,
+            customDomain: domain,
+          }),
+        domain
+          ? `Dominio ${domain} guardado. Sigue los pasos DNS para activarlo.`
+          : 'Dominio propio desconectado.'
+      )) !== undefined
     );
   }
   const portfolioBase = (process.env.NEXT_PUBLIC_PORTFOLIO_BASE_URL ?? 'http://localhost:3002').replace(/\/$/, '');
@@ -464,20 +482,26 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
                   </small>
                 </label>
 
-                <label>
-                  Dominio propio <span className="optional">opcional</span>
-                  <input
-                    name="customDomain"
-                    defaultValue={data.customDomain?.hostname ?? ''}
-                    placeholder="Ej. danielamorales.com"
-                    maxLength={253}
-                  />
-                  <small>
-                    Si tienes dominio propio, escríbelo aquí (sin https://) y apunta un registro{' '}
-                    <code>CNAME</code> hacia tu plataforma para usar tu dominio en todo el portafolio
-                    y <code>/tarifario</code>.
-                  </small>
-                </label>
+                <div className="domain-cta-box">
+                  <div>
+                    <strong>Dominio propio</strong>
+                    <small>
+                      {data.customDomain?.hostname
+                        ? `Conectado: ${data.customDomain.hostname}`
+                        : 'Usa tu propio dominio (ej. danielamorales.com) en lugar del enlace estándar.'}
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={busy}
+                    onClick={() => setShowDomainWizard(true)}
+                  >
+                    {data.customDomain?.hostname
+                      ? 'Ver instrucciones / Cambiar'
+                      : 'Configurar dominio propio'}
+                  </button>
+                </div>
               </div>
 
               <label className="visibility-switch">
@@ -516,6 +540,7 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
     <footer className="workspace-footer"><span>Hecho para darle espacio a tu creatividad.</span><span>UGC Studio <Icon name="spark" size={12}/></span></footer></main>
     {editor && data && <ProjectEditor project={editor.project} initialMediaId={editor.mediaId} kindFilter={editor.kindFilter} data={data} api={api} busy={busy} notice={notice} progress={progress} onClose={() => { setEditor(null); setView('portfolio'); }} onSave={saveProject} onUpload={uploadFile} onCreateCategory={(name) => saveInlineCategory(name, true)}/>}
     {editingMedia && <EditMediaDialog media={editingMedia} api={api} busy={busy} progress={progress} notice={notice} onClose={() => setEditingMedia(null)} onRename={renameMedia} onReplace={replaceMedia}/>}
+    {showDomainWizard && data && <DomainWizard currentDomain={data.customDomain?.hostname ?? ''} busy={busy} onClose={() => setShowDomainWizard(false)} onSaveDomain={saveCustomDomain}/>}
     {showUpload && <UploadDialog busy={busy} progress={progress} notice={notice} onClose={() => setShowUpload(false)} onUpload={uploadFile}/>}
   </div>;
 }

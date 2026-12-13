@@ -90,5 +90,19 @@
 .slug-input-row{display:flex;align-items:center;border:1px solid #dddcdf;border-radius:10px;background:#fff;overflow:hidden}
 .slug-input-row span{padding:0 12px;font-size:12px;color:var(--muted);background:#f5f4f7;align-self:stretch;display:grid;place-items:center;border-right:1px solid #e4e2e8;white-space:nowrap}
 .slug-input-row input{border:0;border-radius:0;box-shadow:none}
+.domain-cta-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px;border-radius:10px;background:#fff;border:1px solid #e4dfec}
+.domain-cta-box strong{display:block;font-size:13px;margin-bottom:3px}
+.domain-preview-card{display:grid;gap:8px;padding:16px;border-radius:12px;background:#f7f4fb;border:1px solid #e6ddf2;font-size:13px}
+.domain-preview-card code{background:#fff;padding:2px 7px;border-radius:6px;border:1px solid #e6e1ee;font-size:12px}
+.domain-disconnect-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:8px;border-top:1px solid var(--line)}
+.domain-steps-list{margin:0;padding-left:20px;display:grid;gap:8px;font-size:13px;line-height:1.55}
+.dns-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.dns-table{width:100%;border-collapse:collapse;font-size:12px}
+.dns-table th,.dns-table td{padding:11px 12px;text-align:left;border-bottom:1px solid #f0eef2}
+.dns-table th{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);background:#faf9fc}
+.dns-table tr:last-child td{border-bottom:0}
+.dns-copy-cell{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dns-copy-btn{font-size:10px;padding:4px 8px;border-radius:6px;border:1px solid #dcd7e6;background:#faf8fc;color:var(--violet);font-weight:600}
+.dns-copy-btn:hover{background:#efe7f9}
 @media(max-width:1050px){.builder-layout{grid-template-columns:1fr}.builder-map{position:static}}
 @media(max-width:900px){.color-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col,.three-col,.toggle-grid{grid-template-columns:1fr}}

@@ -10,6 +10,7 @@
     "cms:smoke": "node tools/create-local-accounts.mts --rotate --json | node tools/smoke-auth.mjs --cms",
     "auth:init-local": "node tools/init-local-auth.mjs",
     "auth:create-local": "node tools/create-local-accounts.mts",
+    "creator:provision": "node tools/provision-creator.mts",
     "dev": "wrangler dev --local --port 8787",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",

@@ -1,12 +1,16 @@
+'use client';
+
 import Hero from './hero';
 import FeaturedReels from './featured-reels';
 import Portfolio from './portfolio';
 import Motion from './motion';
 import ScrollGuide from './scroll-guide';
-import { DEMO_SITE_CONTENT } from './demo-data';
+import { useSite } from './site-provider';
 
 export default function Page() {
-  const { ticker, process, about, testimonials, contact, hero } = DEMO_SITE_CONTENT;
+  const { config } = useSite();
+  const { process, about, testimonials, contact, hero } = config;
+  const ticker = hero.ticker;
 
   return (
     <>
@@ -17,15 +21,17 @@ export default function Page() {
         <Hero />
 
         {/* Infinite editorial marquee */}
-        <div className="ticker" aria-hidden="true">
-          <div className="ticker-track">
-            {[...ticker, ...ticker].map((phrase, index) => (
-              <span key={`${phrase}-${index}`} className="ticker-item">
-                {phrase} <i>✳</i>
-              </span>
-            ))}
+        {ticker.length > 0 && (
+          <div className="ticker" aria-hidden="true">
+            <div className="ticker-track">
+              {[...ticker, ...ticker].map((phrase, index) => (
+                <span key={`${phrase}-${index}`} className="ticker-item">
+                  {phrase} <i>✳</i>
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <FeaturedReels />
 
@@ -63,7 +69,7 @@ export default function Page() {
           <div className="about-visual" data-reveal>
             <div className="about-image">
               <img
-                src={about.imageUrl}
+                src={about.imageUrl || '/images/daniela-lifestyle.webp'}
                 alt={about.imageAlt}
                 width="450"
                 height="798"
@@ -72,7 +78,7 @@ export default function Page() {
             </div>
             <div className="about-accent-card">
               <img
-                src="/images/daniela-camera.webp"
+                src={about.accentImageUrl || '/images/daniela-camera.webp'}
                 alt={about.accentImageAlt}
                 width="482"
                 height="799"
@@ -168,7 +174,9 @@ export default function Page() {
         <a className="monogram" href="#">
           {hero.brandMark}.
         </a>
-        <p>Daniela Morales · {contact.location}</p>
+        <p>
+          {hero.firstName} {hero.lastName} · {contact.location}
+        </p>
         <a href="#">Volver arriba ↑</a>
       </footer>
       <ScrollGuide />

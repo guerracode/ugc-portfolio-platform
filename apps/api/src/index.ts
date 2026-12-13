@@ -32,7 +32,8 @@ app.get('/api/public/media/:id',async c=>{
     WHERE m.id=? AND m.upload_state='ready' AND m.status='published' AND t.status='published'
     AND (EXISTS(SELECT 1 FROM portfolio_items p WHERE p.tenant_id=m.tenant_id AND p.media_id=m.id AND p.status='published')
       OR EXISTS(SELECT 1 FROM project_thumbnails pt JOIN portfolio_items p ON p.tenant_id=pt.tenant_id AND p.id=pt.project_id
-        WHERE pt.tenant_id=m.tenant_id AND pt.media_id=m.id AND p.status='published'))`).bind(c.req.param('id')).first<{object_key:string;mime_type:string}>();
+        WHERE pt.tenant_id=m.tenant_id AND pt.media_id=m.id AND p.status='published')
+      OR EXISTS(SELECT 1 FROM tenant_config_media tcm WHERE tcm.tenant_id=m.tenant_id AND tcm.media_id=m.id))`).bind(c.req.param('id')).first<{object_key:string;mime_type:string}>();
   if(!row) return c.json({error:'Not found'},404);
   return serveMedia(c.env.MEDIA,row,c.req.header('range'));
 });

@@ -1,13 +1,16 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { DEMO_SITE_CONTENT, type DemoFeaturedReel } from './demo-data';
+import { useSite } from './site-provider';
+import type { SiteConfig } from '@ugc/shared';
+
+type FeaturedReelItem = SiteConfig['featuredReels']['items'][number];
 
 function FeaturedReelCard({
   reel,
   index,
 }: {
-  reel: DemoFeaturedReel;
+  reel: FeaturedReelItem;
   index: number;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -71,7 +74,9 @@ function FeaturedReelCard({
 }
 
 export default function FeaturedReels() {
-  const { featuredReels } = DEMO_SITE_CONTENT;
+  const { config } = useSite();
+  const { featuredReels } = config;
+  if (!featuredReels.enabled || featuredReels.items.length === 0) return null;
 
   return (
     <section className="section featured-reels" id="destacados">

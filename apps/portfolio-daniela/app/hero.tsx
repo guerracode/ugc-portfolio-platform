@@ -2,10 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { DEMO_SITE_CONTENT } from './demo-data';
+import { useSite } from './site-provider';
 import './hero.css';
 
 export default function Hero() {
-  const { hero, contact } = DEMO_SITE_CONTENT;
+  const { config } = useSite();
+  const { hero, contact, theme } = config;
+  const floatingFrames = DEMO_SITE_CONTENT.hero.floatingFrames;
+  const heroParallaxEnabled = theme.animations.heroParallax;
   const sectionRef = useRef<HTMLElement | null>(null);
   const [scrolled, setScrolled] = useState(false);
 
@@ -29,7 +33,7 @@ export default function Hero() {
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (reduceMotion.matches || e.pointerType === 'touch') return;
+      if (reduceMotion.matches || !heroParallaxEnabled || e.pointerType === 'touch') return;
       const rect = el.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
       const nx = (e.clientX - rect.left) / rect.width;
@@ -76,7 +80,7 @@ export default function Hero() {
       el.removeEventListener('pointerleave', onPointerLeave);
       cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [heroParallaxEnabled]);
 
   return (
     <>
@@ -115,7 +119,7 @@ export default function Hero() {
       {/* Main studio portrait with multi-layer parallax */}
       <div className="dm-portrait">
         <img
-          src="/images/daniela-camera.webp"
+          src={hero.portraitUrl || '/images/daniela-camera.webp'}
           alt={hero.portraitAlt}
           width="482"
           height="799"
@@ -125,7 +129,7 @@ export default function Hero() {
 
       {/* Floating immersive UGC preview cards */}
       <div className="dm-float-layer" aria-hidden="true">
-        {hero.floatingFrames.map((frame, index) => (
+        {floatingFrames.map((frame, index) => (
           <a
             key={frame.id}
             href="#portafolio"
@@ -155,8 +159,12 @@ export default function Hero() {
         <div className="dm-kicker">
           <span className="dm-status-dot" aria-hidden="true" />
           <p className="dm-location">{hero.location}</p>
-          <span className="dm-kicker-sep" aria-hidden="true">·</span>
-          <span className="dm-kicker-avail">AGENDA ABIERTA</span>
+          {hero.availability && (
+            <>
+              <span className="dm-kicker-sep" aria-hidden="true">·</span>
+              <span className="dm-kicker-avail">{hero.availability}</span>
+            </>
+          )}
         </div>
 
         <div className="dm-title">

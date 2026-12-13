@@ -8,6 +8,7 @@ import cms, { PART_BYTES, type CmsBindings } from './cms';
 type Principal = { userId: string; authId: string; sessionId: string; email: string; name: string };
 const privateApp = new Hono<{ Bindings: CmsBindings; Variables: { principal: Principal } }>();
 const isPart = (path:string) => /^\/api\/private\/cms\/uploads\/[^/]+\/parts\/\d+$/.test(path);
+const isSiteConfig = (path:string) => path === '/api/private/cms/site-config';
 privateApp.use('*', async (c, next) => {
   if (!c.req.path.startsWith('/api/auth/') && !c.req.path.startsWith('/api/private/')) return next();
   c.header('Cache-Control', 'no-store');
@@ -24,7 +25,7 @@ privateApp.use('*', async (c, next) => {
   }
   return cors({ origin: settings.admin, credentials: true, allowMethods: ['GET', 'POST', 'OPTIONS'], allowHeaders: ['Content-Type'] })(c, next);
 });
-privateApp.use('*', (c,next)=>bodyLimit({maxSize:isPart(c.req.path)?PART_BYTES:16384})(c,next));
+privateApp.use('*', (c,next)=>bodyLimit({maxSize:isPart(c.req.path)?PART_BYTES:isSiteConfig(c.req.path)?65536:16384})(c,next));
 
 // Only these two Better Auth endpoints are exposed. No public registration,
 // password changes, account linking or raw get-session/token response.

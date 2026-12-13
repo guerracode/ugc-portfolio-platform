@@ -1139,3 +1139,13 @@ footer > a:last-child {
     transform: none !important;
   }
 }
+
+html[data-anim-marquee='off'] .ticker-track {
+  animation: none !important;
+}
+
+html[data-anim-reveal='off'] [data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}

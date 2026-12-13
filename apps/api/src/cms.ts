@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { fileTypeFromBuffer } from 'file-type';
 import { z } from 'zod';
-import { projectInputSchema, categoryInputSchema, uploadInputSchema } from '@ugc/shared';
+import { projectInputSchema, categoryInputSchema, uploadInputSchema, siteConfigSchema, collectSiteConfigMediaIds } from '@ugc/shared';
 import type { AuthBindings } from './auth';
 
 export type Principal = { userId:string; authId:string; sessionId:string; email:string; name:string };
@@ -47,6 +47,36 @@ cms.post('/profile',async c=>{
   if(!data.success) return c.json({error:'Invalid profile'},400);
   const d=data.data;
   await c.env.DB.prepare('UPDATE tenants SET display_name=?,headline=?,bio=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(d.displayName,d.headline,d.bio,d.status,c.get('tenant').id).run();
+  return c.json({ok:true});
+});
+cms.get('/site-config',async c=>{
+  const row=await c.env.DB.prepare('SELECT config_json AS configJson, updated_at AS updatedAt FROM tenant_site_config WHERE tenant_id=?').bind(c.get('tenant').id).first<{configJson:string;updatedAt:string}>();
+  if(!row) return c.json({config:null,updatedAt:null});
+  try{
+    const parsed=siteConfigSchema.safeParse(JSON.parse(row.configJson));
+    return c.json({config:parsed.success?parsed.data:null,updatedAt:row.updatedAt});
+  }catch{
+    return c.json({config:null,updatedAt:null});
+  }
+});
+cms.post('/site-config',async c=>{
+  const parsed=siteConfigSchema.safeParse(await c.req.json().catch(()=>null));
+  if(!parsed.success) return c.json({error:'Invalid site configuration'},400);
+  const t=c.get('tenant').id,cfg=parsed.data,mediaIds=collectSiteConfigMediaIds(cfg);
+  for(const mid of mediaIds){
+    const valid=await c.env.DB.prepare("SELECT id FROM media WHERE id=? AND tenant_id=? AND upload_state='ready'").bind(mid,t).first();
+    if(!valid) return c.json({error:'Invalid media reference'},400);
+  }
+  const statements:D1PreparedStatement[]=[
+    c.env.DB.prepare(`INSERT INTO tenant_site_config(tenant_id,config_json,updated_at) VALUES(?,?,CURRENT_TIMESTAMP)
+      ON CONFLICT(tenant_id) DO UPDATE SET config_json=excluded.config_json,updated_at=CURRENT_TIMESTAMP`).bind(t,JSON.stringify(cfg)),
+    c.env.DB.prepare('DELETE FROM tenant_config_media WHERE tenant_id=?').bind(t),
+  ];
+  for(const mid of mediaIds){
+    statements.push(c.env.DB.prepare('INSERT INTO tenant_config_media(tenant_id,media_id) VALUES(?,?)').bind(t,mid));
+    statements.push(c.env.DB.prepare("UPDATE media SET status='published' WHERE tenant_id=? AND id=? AND upload_state='ready'").bind(t,mid));
+  }
+  await c.env.DB.batch(statements);
   return c.json({ok:true});
 });
 for(const mode of ['create','update'] as const){

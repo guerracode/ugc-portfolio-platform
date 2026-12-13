@@ -2,15 +2,19 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { TARIFARIO_DATA, type RatePackage } from './tarifario-data';
+import type { SiteTarifario } from '@ugc/shared';
+import { useSite } from '../site-provider';
 import './tarifario.css';
+
+type RatePackage = SiteTarifario['packages'][number];
 
 function formatMxn(amount: number) {
   return `$${amount.toLocaleString('es-MX')} MXN`;
 }
 
 export default function TarifarioClient() {
-  const data = TARIFARIO_DATA;
+  const { config } = useSite();
+  const data = config.tarifario;
   const allPackages = useMemo(
     () => [...data.packages, ...data.monthlyPlans],
     [data.packages, data.monthlyPlans]
@@ -80,6 +84,23 @@ export default function TarifarioClient() {
       ? buildQuoteText()
       : `Hola Daniela, revisé tu tarifario ${data.year} y me gustaría cotizar una colaboración para nuestra marca.`
   )}`;
+
+  if (!data.enabled) {
+    return (
+      <div className="tr-page">
+        <main className="tr-main" style={{ paddingBlock: 120, textAlign: 'center' }}>
+          <p className="tr-eyebrow">TARIFARIO PRIVADO</p>
+          <h1>Tarifario no disponible temporalmente.</h1>
+          <p style={{ marginBlock: 20 }}>
+            Contáctame directamente desde el portafolio para recibir una propuesta actualizada.
+          </p>
+          <Link href="/" className="tr-btn-solid tr-btn-lg">
+            Ir al portafolio ↗
+          </Link>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="tr-page">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useSite } from './site-provider';
 import './scroll-guide.css';
 
 type PoseKey = 'camera' | 'beauty' | 'lifestyle';
@@ -214,6 +215,7 @@ function getViewportMode(width: number): ViewportMode {
 }
 
 export default function ScrollGuide() {
+  const { config } = useSite();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const progressBarRef = useRef<HTMLSpanElement | null>(null);
   const [enabled, setEnabled] = useState(true);
@@ -221,6 +223,10 @@ export default function ScrollGuide() {
   const [mounted, setMounted] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [viewportMode, setViewportMode] = useState<ViewportMode>('desktop');
+
+  useEffect(() => {
+    setEnabled(config.theme.animations.scrollGuide);
+  }, [config.theme.animations.scrollGuide]);
 
   useEffect(() => {
     setMounted(true);

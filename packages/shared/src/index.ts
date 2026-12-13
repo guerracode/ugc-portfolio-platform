@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { siteConfigSchema } from './site-config';
 export * from './cms';
 export * from './upload-recovery';
+export * from './site-config';
 
 export const slugSchema = z.string().min(1).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const text = z.string();
@@ -17,5 +19,6 @@ export const publicPortfolioSchema = z.object({
   })),
   brands: z.array(z.object({ name: text })),
   services: z.array(z.object({ title: text, description: text })),
+  siteConfig: siteConfigSchema.nullable().optional(),
 });
 export type PublicPortfolio = z.infer<typeof publicPortfolioSchema>;

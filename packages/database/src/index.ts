@@ -1,4 +1,4 @@
-import { publicPortfolioSchema, type PublicPortfolio } from '@ugc/shared';
+import { publicPortfolioSchema, siteConfigSchema, type PublicPortfolio, type SiteConfig } from '@ugc/shared';
 
 type TenantRow = { id: string; slug: string; displayName: string; headline: string; bio: string };
 type ItemRow = {
@@ -32,9 +32,50 @@ export async function getPublicPortfolio(db: D1Database, slug: string, origin='h
   const services = db.prepare(`SELECT s.title, s.description FROM services s JOIN tenants t ON t.id = s.tenant_id
     WHERE t.slug = ? AND t.status = 'published' AND s.status = 'published'
     ORDER BY s.sort_order, s.id`).bind(slug);
-  const results = await db.batch([tenant, categories, items, brands, services]);
+  const configStmt = db.prepare(`SELECT c.config_json AS configJson FROM tenant_site_config c JOIN tenants t ON t.id = c.tenant_id
+    WHERE t.slug = ? AND t.status = 'published'`).bind(slug);
+  const configMediaStmt = db.prepare(`SELECT tcm.media_id AS id FROM tenant_config_media tcm
+    JOIN tenants t ON t.id = tcm.tenant_id
+    JOIN media m ON m.id = tcm.media_id AND m.tenant_id = t.id
+    WHERE t.slug = ? AND t.status = 'published' AND m.status = 'published' AND m.upload_state = 'ready'`).bind(slug);
+  const results = await db.batch([tenant, categories, items, brands, services, configStmt, configMediaStmt]);
   const row = results[0]?.results[0] as TenantRow | undefined;
   if (!row) return null;
+  const rawConfigRow = results[5]?.results[0] as { configJson?: string } | undefined;
+  const readyConfigMedia = new Set(((results[6]?.results ?? []) as { id: string }[]).map((r) => r.id));
+  let resolvedSiteConfig: SiteConfig | undefined;
+  if (rawConfigRow?.configJson) {
+    try {
+      const parsed = siteConfigSchema.safeParse(JSON.parse(rawConfigRow.configJson));
+      if (parsed.success) {
+        const cfg = parsed.data;
+        const mediaUrl = (id?: string | null, fallback?: string) =>
+          id && readyConfigMedia.has(id) ? `${origin}/api/public/media/${id}` : fallback;
+        resolvedSiteConfig = {
+          ...cfg,
+          hero: {
+            ...cfg.hero,
+            portraitUrl: mediaUrl(cfg.hero.portraitMediaId, cfg.hero.portraitUrl),
+          },
+          about: {
+            ...cfg.about,
+            imageUrl: mediaUrl(cfg.about.imageMediaId, cfg.about.imageUrl),
+            accentImageUrl: mediaUrl(cfg.about.accentImageMediaId, cfg.about.accentImageUrl),
+          },
+          featuredReels: {
+            ...cfg.featuredReels,
+            items: cfg.featuredReels.items.map((reel) => ({
+              ...reel,
+              videoUrl: mediaUrl(reel.videoMediaId, reel.videoUrl),
+              posterUrl: mediaUrl(reel.posterMediaId, reel.posterUrl),
+            })),
+          },
+        };
+      }
+    } catch {
+      resolvedSiteConfig = undefined;
+    }
+  }
   // Explicit projection: internal IDs and fields never cross this boundary.
   return publicPortfolioSchema.parse({
     slug: row.slug, displayName: row.displayName, headline: row.headline, bio: row.bio,
@@ -45,5 +86,6 @@ export async function getPublicPortfolio(db: D1Database, slug: string, origin='h
       thumbnail: thumbnailId?{url:`${origin}/api/public/media/${thumbnailId}`,alt:thumbnailAlt??'',kind:'image'}:null,
     })),
     brands: results[3]?.results, services: results[4]?.results,
+    ...(resolvedSiteConfig ? { siteConfig: resolvedSiteConfig } : {}),
   });
 }

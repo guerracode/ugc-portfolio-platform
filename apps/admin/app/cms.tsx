@@ -3,19 +3,30 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Icon, type IconName } from './icons';
 import { MediaPreview } from './media-preview';
 import { ProjectEditor } from './project-editor';
-import { sendPartWithRecovery,completeWithRecovery,type UploadAcknowledgement } from '@ugc/shared';
+import { sendPartWithRecovery,completeWithRecovery,DEFAULT_SITE_CONFIG,type UploadAcknowledgement,type SiteConfig } from '@ugc/shared';
 import { fileSize, newSlug, statusLabels, type Overview, type Project, type Category, type Notice } from './cms-types';
+import { DesignEditor } from './editors/design-editor';
+import { ContentEditor } from './editors/content-editor';
+import { TarifarioEditor } from './editors/tarifario-editor';
 
-type View = 'home' | 'projects' | 'media' | 'profile' | 'categories';
+type View = 'home' | 'projects' | 'media' | 'design' | 'content' | 'tarifario' | 'profile' | 'categories';
 const navigation: { id: View; name: string; icon: IconName }[] = [
-  { id: 'home', name: 'Inicio', icon: 'home' }, { id: 'projects', name: 'Proyectos', icon: 'projects' },
-  { id: 'media', name: 'Fotos y vídeos', icon: 'media' }, { id: 'profile', name: 'Mi perfil', icon: 'user' },
+  { id: 'home', name: 'Inicio', icon: 'home' },
+  { id: 'projects', name: 'Proyectos', icon: 'projects' },
+  { id: 'media', name: 'Fotos y vídeos', icon: 'media' },
+  { id: 'design', name: 'Diseño y estilo', icon: 'spark' },
+  { id: 'content', name: 'Portafolio y textos', icon: 'edit' },
+  { id: 'tarifario', name: 'Tarifario privado', icon: 'file' },
   { id: 'categories', name: 'Categorías', icon: 'tag' },
+  { id: 'profile', name: 'Mi perfil', icon: 'user' },
 ];
 const headings: Record<View, [string, string]> = {
   home: ['Un espacio para lo que creas.', 'Organiza tu contenido y dale forma a tu portafolio, a tu ritmo.'],
   projects: ['Tu trabajo, en primera fila.', 'Cada proyecto cuenta una historia. Elige las que quieres mostrar.'],
   media: ['Tus fotos y vídeos.', 'Guarda aquí tus archivos. Después elige cuáles usar en cada proyecto.'],
+  design: ['Colores, tipografía y movimiento.', 'Personaliza la identidad visual y las animaciones de tu portafolio.'],
+  content: ['Cada palabra y cada escena.', 'Edita los textos, fotos, reels destacados, marcas, testimonios y contacto.'],
+  tarifario: ['Tu tarifario privado.', 'Actualiza precios, paquetes, extras y planes mensuales de tu ruta /tarifario.'],
   profile: ['Hazlo tuyo.', 'Tu nombre, tu presentación y la primera impresión de tu portafolio.'],
   categories: ['Todo en su lugar.', 'Agrupa tus proyectos por temas: belleza, lifestyle, gastronomía…'],
 };
@@ -47,6 +58,7 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
   const [notice, setNotice] = useState<Notice>(null), [busy, setBusy] = useState(false), [progress, setProgress] = useState(0);
   const [editor, setEditor] = useState<{ project: Project | null; mediaId: string } | null>(null), [showUpload, setShowUpload] = useState(false);
   const [category, setCategory] = useState<Category | null>(null), [mediaFilter, setMediaFilter] = useState('all'), [projectFilter, setProjectFilter] = useState('all');
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG), [siteDirty, setSiteDirty] = useState(false);
   const operationLock = useRef(false);
   async function request<T>(path: string, body?: object | Blob): Promise<T> {
     let response:Response;
@@ -56,7 +68,17 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
     if (!response.ok) { if (response.status === 403) {setData(null);setEditor(null);setShowUpload(false);} throw new Error(errorMessages[response.status] ?? 'No se pudo completar. Inténtalo de nuevo.'); }
     return response.json() as Promise<T>;
   }
-  async function refresh() { const next = await request<Overview>('/overview'); setData(next); return next; }
+  async function refresh() {
+    const [next, cfg] = await Promise.all([
+      request<Overview>('/overview'),
+      request<{ config: SiteConfig | null }>('/site-config').catch(() => ({ config: null })),
+    ]);
+    setData(next);
+    if (cfg.config) setSiteConfig(cfg.config);
+    else setSiteConfig(DEFAULT_SITE_CONFIG);
+    setSiteDirty(false);
+    return next;
+  }
   useEffect(() => { void refresh().catch(e => setNotice({ tone: 'error', text: e instanceof Error ? e.message : 'No pudimos cargar tu contenido.' })); }, []);
   async function operation<T>(work: () => Promise<T>, success: string): Promise<T | undefined> {
     if (operationLock.current) return undefined;
@@ -115,6 +137,9 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
     })();
   }
   function saveProfile(e: FormEvent<HTMLFormElement>) { e.preventDefault(); const f = new FormData(e.currentTarget); void operation(() => request('/profile', { displayName: f.get('displayName'), headline: f.get('headline'), bio: f.get('bio'), status: f.has('visible') ? 'published' : 'draft' }), 'Tu perfil está actualizado.'); }
+  function updateSiteConfig(next: SiteConfig) { setSiteConfig(next); setSiteDirty(true); }
+  function saveSiteConfig() { void operation(() => request('/site-config', siteConfig), 'Cambios guardados y sincronizados con tu portafolio.'); }
+  const isConfigView = view === 'design' || view === 'content' || view === 'tarifario';
   const writable = !!data && ['owner', 'editor'].includes(data.role), published = data?.projects.filter(p => p.status === 'published').length ?? 0, ready = data?.media.filter(m => m.state === 'ready') ?? [];
   function projectCards(projects: Project[]) {
     return <div className="project-grid">{projects.map(p => <article className="project-card" key={p.id}>
@@ -124,7 +149,7 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
   }
   return <div className="workspace"><aside className="workspace-sidebar"><div className="sidebar-top"><span className="eyebrow">TU ESTUDIO</span><nav aria-label="Panel de creadora">{navigation.map(n => <button key={n.id} className={view === n.id ? 'nav-item active' : 'nav-item'} aria-current={view === n.id ? 'page' : undefined} onClick={() => navigate(n.id)} disabled={busy}><Icon name={n.icon}/>{n.name}{n.id === 'projects' && !!data?.projects.length && <span className="nav-count">{data.projects.length}</span>}</button>)}</nav></div>
     <div className="sidebar-bottom"><div className="sidebar-tip"><Icon name="spark" size={23}/><strong>Pequeños pasos.<br/>Grandes historias.</strong><p>No tienes que publicarlo todo hoy. Empieza con tu mejor trabajo.</p></div>{data && <div className="storage-mini"><div><span>Tu espacio</span><strong>{fileSize(data.storage.used)} / {fileSize(data.storage.quota)}</strong></div><progress aria-label="Espacio utilizado" max={Math.max(1, data.storage.quota)} value={data.storage.used}/><small>Incluye cargas pendientes.</small></div>}</div></aside>
-    <main className="workspace-main"><div className="page-heading"><div><div className="eyebrow">{data?.storage.displayName ?? 'TU PORTAFOLIO'} / {navigation.find(n => n.id === view)?.name}</div><h1>{headings[view][0]}</h1><p>{headings[view][1]}</p></div>{writable && view !== 'profile' && view !== 'categories' && <button className="button primary" disabled={busy} onClick={() => view === 'media' ? (setNotice(null), setShowUpload(true)) : newProject()}><Icon name={view === 'media' ? 'upload' : 'plus'} size={18}/>{view === 'media' ? 'Subir archivos' : 'Nuevo proyecto'}</button>}</div>
+    <main className="workspace-main"><div className="page-heading"><div><div className="eyebrow">{data?.storage.displayName ?? 'TU PORTAFOLIO'} / {navigation.find(n => n.id === view)?.name}</div><h1>{headings[view][0]}</h1><p>{headings[view][1]}</p></div>{writable && isConfigView ? <button className="button primary" disabled={busy} onClick={saveSiteConfig}><Icon name="check" size={18}/>{busy ? 'Guardando…' : siteDirty ? 'Guardar cambios *' : 'Guardar cambios'}</button> : writable && view !== 'profile' && view !== 'categories' && <button className="button primary" disabled={busy} onClick={() => view === 'media' ? (setNotice(null), setShowUpload(true)) : newProject()}><Icon name={view === 'media' ? 'upload' : 'plus'} size={18}/>{view === 'media' ? 'Subir archivos' : 'Nuevo proyecto'}</button>}</div>
     {notice && !editor && !showUpload && <p className={`notice ${notice.tone}`} role={notice.tone === 'error' ? 'alert' : 'status'}>{notice.tone === 'success' && <Icon name="check" size={17}/>} {notice.text}</p>}
     {!data ? <div className="empty-state"><Icon name="spark" size={28}/><h2>{notice?.tone === 'error' ? 'No pudimos abrir tu contenido.' : 'Preparando tu espacio…'}</h2>{notice?.tone === 'error' && <button className="button secondary" onClick={() => void refresh().catch(e => setNotice({ tone: 'error', text: e.message }))}>Reintentar</button>}</div> : <>
       {view === 'home' && <>
@@ -150,6 +175,9 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
         {data.media.length ? <div className="library-grid">{data.media.filter(m => mediaFilter === 'all' || m.kind === mediaFilter).map(m => <article key={m.id} className="library-card"><div className="library-preview"><MediaPreview media={m} api={api} controls/><span className="media-kind"><Icon name={m.kind === 'video' ? 'video' : 'media'} size={13}/>{m.kind === 'video' ? 'Vídeo' : 'Imagen'}</span></div><div className="library-card-body"><h3 className="truncate" title={m.filename}>{m.filename || 'Archivo anterior'}</h3><p>{fileSize(m.size)} <span>·</span> {m.state === 'ready' ? 'Listo para usar' : m.state === 'legacy' ? 'Archivo anterior' : 'Carga pendiente de limpiar'}</p>{writable && <div className="card-actions">{m.state === 'ready' && <button className="text-button" disabled={busy} onClick={() => newProject(m.id)}>Usar en un proyecto<Icon name="arrow" size={14}/></button>}{m.state !== 'legacy' && <button className="icon-button danger" disabled={busy} onClick={() => remove(`/media/${m.id}/delete`, '¿Eliminar este archivo? También se quitará de los proyectos que lo usan.')} aria-label={`Eliminar ${m.filename}`}><Icon name="trash" size={16}/></button>}</div>}</div></article>)}</div> : <div className="empty-state"><span className="empty-icon"><Icon name="upload" size={29}/></span><h2>Trae tus ideas a este espacio.</h2><p>Sube una foto de producto, un vídeo UGC o una imagen de portada. Tus archivos se guardan de forma privada.</p>{writable && <button className="button primary" onClick={() => { setNotice(null); setShowUpload(true); }}><Icon name="upload" size={17}/>Subir mi primer archivo</button>}<small>Vídeos hasta 100 MB · Imágenes hasta 15 MB</small></div>}
         {writable && data.media.some(m => !['ready', 'legacy'].includes(m.state)) && <div className="cleanup-note"><p>¿Alguna carga no terminó? Puedes recuperar el espacio de las cargas fallidas o caducadas.</p><button className="button secondary" disabled={busy} onClick={() => void operation(async () => { const r = await request<{ failed: number }>('/cleanup', {}); if (r.failed) throw new Error('Algunas cargas siguen pendientes. Inténtalo de nuevo en unos minutos.'); return r; }, 'Cargas revisadas. Las que siguen activas pueden necesitar unos minutos.')} >Limpiar cargas pendientes</button></div>}
       </>}
+      {view === 'design' && <DesignEditor theme={siteConfig.theme} disabled={!writable || busy} onChange={(theme) => updateSiteConfig({ ...siteConfig, theme })} />}
+      {view === 'content' && <ContentEditor config={siteConfig} media={data.media} api={api} disabled={!writable || busy} onChange={updateSiteConfig} />}
+      {view === 'tarifario' && <TarifarioEditor tarifario={siteConfig.tarifario} disabled={!writable || busy} onChange={(tarifario) => updateSiteConfig({ ...siteConfig, tarifario })} />}
       {view === 'profile' && <section className="surface profile-surface"><div className="profile-intro"><span className="profile-avatar">{data.storage.displayName.slice(0, 1).toUpperCase()}</span><h2>{data.storage.displayName}</h2><span className={`badge ${data.storage.status === 'published' ? 'published' : 'draft'}`}>{data.storage.status === 'published' ? 'Portafolio visible' : 'Portafolio oculto'}</span><p>Tu presentación aparece al inicio de tu página.</p></div>{data.role === 'owner' ? <form onSubmit={saveProfile} className="profile-form"><label>Tu nombre público<input name="displayName" defaultValue={data.storage.displayName} required maxLength={120}/></label><label>Una frase que te represente<input name="headline" defaultValue={data.storage.headline} placeholder="Creo contenido que se siente real." maxLength={300}/></label><label>Un poco sobre ti<textarea name="bio" defaultValue={data.storage.bio} rows={5} placeholder="Tu estilo, tus intereses y lo que hace único tu contenido." maxLength={5000}/></label><label className="visibility-switch"><input type="checkbox" name="visible" defaultChecked={data.storage.status === 'published'}/><span><strong>Mostrar mi portafolio en internet</strong><small>Solo se mostrarán los proyectos que hayas publicado. Tus borradores siguen siendo privados.</small></span></label><div className="form-actions"><button className="button primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar mi perfil'}<Icon name="check" size={17}/></button></div></form> : <div><p>{data.storage.headline}</p><p>{data.storage.bio}</p><p className="notice info">Solo la titular del portafolio puede editar esta presentación y activar su página.</p></div>}</section>}
       {view === 'categories' && <div className="categories-layout"><section className="surface"><div className="section-heading"><h2>Tus categorías</h2><span className="badge neutral">{data.categories.length}</span></div>{data.categories.length ? <ul className="category-list">{data.categories.map(c => <li key={c.id}><span className="category-symbol"><Icon name="tag" size={18}/></span><div><strong>{c.name}</strong><small>{data.projects.filter(p => p.categoryId === c.id).length} proyectos · {c.status === 'published' ? 'Visible en tu página' : 'Oculta'}</small></div>{writable && <><button className="icon-button" disabled={busy} aria-label={`Editar ${c.name}`} onClick={() => { setCategory(c); setNotice(null); }}><Icon name="edit" size={16}/></button><button className="icon-button danger" disabled={busy} aria-label={`Eliminar ${c.name}`} onClick={() => remove(`/categories/${c.id}/delete`, '¿Eliminar esta categoría? Tus proyectos no se eliminarán.')}><Icon name="trash" size={16}/></button></>}</li>)}</ul> : <div className="empty-state small"><Icon name="tag" size={28}/><h3>Un poco de orden, mucho estilo.</h3><p>Crea temas como Belleza, Lifestyle o Viajes para agrupar tus proyectos.</p></div>}</section>{writable && <section className="surface"><h2>{category ? 'Editar categoría' : 'Una nueva categoría'}</h2><p className="muted">Piensa en los temas que mejor describen tu contenido.</p><form key={category?.id ?? 'new'} onSubmit={saveCategory}><label>Nombre<input name="name" defaultValue={category?.name} placeholder="Ej. Belleza y cuidado personal" required maxLength={100}/></label><label className="checkbox-label"><input type="checkbox" name="visible" defaultChecked={!category || category.status === 'published'}/>Mostrar esta categoría en mi portafolio</label><div className="form-actions"><button className="button primary" disabled={busy}>Guardar categoría</button>{category && <button type="button" className="button secondary" onClick={() => setCategory(null)}>Cancelar</button>}</div></form></section>}</div>}
     </>}

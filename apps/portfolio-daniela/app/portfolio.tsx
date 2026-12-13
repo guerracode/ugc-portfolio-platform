@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { publicPortfolioSchema, slugSchema, type PublicPortfolio } from '@ugc/shared';
 import { DEMO_SITE_CONTENT } from './demo-data';
+import { useSite } from './site-provider';
 
 type Item = PublicPortfolio['items'][number];
 
@@ -75,6 +76,7 @@ function ProjectCard({
 }
 
 export default function Portfolio() {
+  const { config } = useSite();
   const [data, setData] = useState<PublicPortfolio>(DEMO_SITE_CONTENT.portfolio);
   const [isDemoPreview, setIsDemoPreview] = useState(true);
   const [category, setCategory] = useState('all');
@@ -130,25 +132,29 @@ export default function Portfolio() {
   const filteredVideos =
     category === 'all' ? videos : videos.filter((i) => i.categorySlug === category);
 
+  const brands = config.brandsSection.items.length
+    ? config.brandsSection.items
+    : data.brands;
+  const services = config.servicesSection.items.length
+    ? config.servicesSection.items
+    : data.services;
+
   return (
     <>
       <section className="section work" id="portafolio">
         <div className="section-heading" data-reveal>
           <div className="section-heading-top">
-            <p className="eyebrow">01 / EL TRABAJO HABLA · VIDEO UGC</p>
+            <p className="eyebrow">{config.portfolioSection.eyebrow}</p>
             {isDemoPreview && (
               <span className="demo-pill">Vista con contenido de prueba</span>
             )}
           </div>
           <h2>
-            Historias hechas
+            {config.portfolioSection.titleLine1}
             <br />
-            <em>para conectar.</em>
+            <em>{config.portfolioSection.titleEmphasis}</em>
           </h2>
-          <p>
-            Una selección de videos UGC y reels verticales pensados para detener el
-            scroll y transmitir autenticidad.
-          </p>
+          <p>{config.portfolioSection.description}</p>
         </div>
 
         <div className="filters" role="group" aria-label="Filtrar videos por nicho">
@@ -193,13 +199,13 @@ export default function Portfolio() {
 
       <section className="section photography" id="fotografia">
         <div className="section-heading" data-reveal>
-          <p className="eyebrow">EL ARTE DE OBSERVAR</p>
+          <p className="eyebrow">{config.photographySection.eyebrow}</p>
           <h2>
-            Lo cotidiano,
+            {config.photographySection.titleLine1}
             <br />
-            <em>extraordinario.</em>
+            <em>{config.photographySection.titleEmphasis}</em>
           </h2>
-          <p>Fotografía UGC con luz natural, texturas suaves y dirección editorial.</p>
+          <p>{config.photographySection.description}</p>
         </div>
         {photos.length ? (
           <div className="project-grid">
@@ -217,13 +223,13 @@ export default function Portfolio() {
         )}
       </section>
 
-      {data.brands.length > 0 && (
+      {brands.length > 0 && (
         <section className="section brands" aria-label="Marcas colaboradoras">
           <p className="eyebrow" data-reveal>
-            MARCAS QUE CONFÍAN EN ESTA MIRADA
+            {config.brandsSection.eyebrow}
           </p>
           <ul data-reveal>
-            {data.brands.map((b, i) => (
+            {brands.map((b, i) => (
               <li key={`${b.name}-${i}`}>{b.name}</li>
             ))}
           </ul>
@@ -232,17 +238,17 @@ export default function Portfolio() {
 
       <section className="section services" id="servicios">
         <div className="section-heading" data-reveal>
-          <p className="eyebrow">05 / CREEMOS ALGO JUNTAS</p>
+          <p className="eyebrow">{config.servicesSection.eyebrow}</p>
           <h2>
-            Contenido con
+            {config.servicesSection.titleLine1}
             <br />
-            <em>intención.</em>
+            <em>{config.servicesSection.titleEmphasis}</em>
           </h2>
-          <p>Paquetes flexibles pensados para lanzamientos, pauta digital y presencia orgánica.</p>
+          <p>{config.servicesSection.description}</p>
         </div>
-        {data.services.length ? (
+        {services.length ? (
           <div className="service-grid" data-reveal>
-            {data.services.map((s, i) => (
+            {services.map((s, i) => (
               <article key={`${s.title}-${i}`}>
                 <span>0{i + 1} /</span>
                 <h3>{s.title}</h3>

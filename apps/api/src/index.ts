@@ -5,6 +5,7 @@ import { HTTPException } from 'hono/http-exception';
 import { slugSchema } from '@ugc/shared';
 import { getPublicPortfolio } from '@ugc/database';
 import privateApp from './private';
+import contactApp from './contact';
 import type { AuthBindings } from './auth';
 import { serveMedia, type CmsBindings } from './cms';
 import { runMaintenance } from './maintenance';
@@ -43,6 +44,7 @@ app.get('/api/public/media/:id',async c=>{
   res.headers.set('Cross-Origin-Resource-Policy','cross-origin');
   return res;
 });
+app.route('/api/contact', contactApp);
 app.route('/', privateApp);
 app.notFound(c => c.json({ error: 'Not found' }, 404));
 app.onError((error, c) => error instanceof HTTPException && error.status===413

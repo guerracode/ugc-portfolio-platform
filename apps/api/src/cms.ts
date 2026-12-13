@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { fileTypeFromBuffer } from 'file-type';
 import { z } from 'zod';
-import { projectInputSchema, categoryInputSchema, uploadInputSchema, siteConfigSchema, collectSiteConfigMediaIds } from '@ugc/shared';
+import { projectInputSchema, categoryInputSchema, uploadInputSchema, siteConfigSchema, collectSiteConfigMediaIds, contactMessageStatusSchema } from '@ugc/shared';
 import type { AuthBindings } from './auth';
 
 export type Principal = { userId:string; authId:string; sessionId:string; email:string; name:string };
@@ -38,8 +38,9 @@ cms.get('/overview',async c=>{
     c.env.DB.prepare('SELECT id,slug,name,status,sort_order AS sortOrder FROM categories WHERE tenant_id=? ORDER BY sort_order,id').bind(tenant.id),
     c.env.DB.prepare('SELECT id,kind,alt,byte_size AS size,mime_type AS mime,file_name AS filename,purpose,upload_state AS state,created_at AS createdAt FROM media WHERE tenant_id=? ORDER BY created_at DESC,id').bind(tenant.id),
     c.env.DB.prepare('SELECT storage_limit_bytes AS quota,display_name AS displayName,headline,bio,status,(SELECT COALESCE(SUM(byte_size),0) FROM media WHERE tenant_id=tenants.id) AS used FROM tenants WHERE id=?').bind(tenant.id),
+    c.env.DB.prepare("SELECT COUNT(*) AS unread FROM contact_messages WHERE tenant_id=? AND status='unread'").bind(tenant.id),
   ]);
-  return c.json({role:tenant.role,projects:result[0]?.results,categories:result[1]?.results,media:result[2]?.results,storage:result[3]?.results[0],partBytes:PART_BYTES});
+  return c.json({role:tenant.role,projects:result[0]?.results,categories:result[1]?.results,media:result[2]?.results,storage:result[3]?.results[0],unreadMessages:Number((result[4]?.results[0] as {unread?:number}|undefined)?.unread ?? 0),partBytes:PART_BYTES});
 });
 cms.post('/profile',async c=>{
   if(c.get('tenant').role!=='owner') return c.json({error:'Owner required'},403);
@@ -125,6 +126,20 @@ cms.post('/media/:id',async c=>{
   const parsed=z.object({filename:z.string().trim().min(1).max(180).regex(/^[^/\\\x00-\x1f]+$/),alt:z.string().max(500)}).strict().safeParse(await c.req.json().catch(()=>null));
   if(!parsed.success) return c.json({error:'Invalid media metadata'},400);
   const res=await c.env.DB.prepare("UPDATE media SET file_name=?, alt=? WHERE id=? AND tenant_id=? AND upload_state IN ('ready','legacy')").bind(parsed.data.filename,parsed.data.alt,c.req.param('id'),c.get('tenant').id).run();
+  return c.json({ok:!!res.meta.changes},res.meta.changes?200:404);
+});
+cms.get('/messages',async c=>{
+  const rows=await c.env.DB.prepare('SELECT id,name,email,brand,service,budget,message,status,created_at AS createdAt FROM contact_messages WHERE tenant_id=? ORDER BY created_at DESC, id DESC LIMIT 200').bind(c.get('tenant').id).all();
+  return c.json({messages:rows.results});
+});
+cms.post('/messages/:id/status',async c=>{
+  const parsed=z.object({status:contactMessageStatusSchema}).strict().safeParse(await c.req.json().catch(()=>null));
+  if(!parsed.success) return c.json({error:'Invalid status'},400);
+  const res=await c.env.DB.prepare('UPDATE contact_messages SET status=? WHERE id=? AND tenant_id=?').bind(parsed.data.status,c.req.param('id'),c.get('tenant').id).run();
+  return c.json({ok:!!res.meta.changes},res.meta.changes?200:404);
+});
+cms.post('/messages/:id/delete',async c=>{
+  const res=await c.env.DB.prepare('DELETE FROM contact_messages WHERE id=? AND tenant_id=?').bind(c.req.param('id'),c.get('tenant').id).run();
   return c.json({ok:!!res.meta.changes},res.meta.changes?200:404);
 });
 

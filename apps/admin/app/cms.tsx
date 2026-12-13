@@ -3,16 +3,18 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Icon, type IconName } from './icons';
 import { MediaPreview } from './media-preview';
 import { ProjectEditor } from './project-editor';
-import { sendPartWithRecovery,completeWithRecovery,DEFAULT_SITE_CONFIG,type UploadAcknowledgement,type SiteConfig } from '@ugc/shared';
-import { fileSize, newSlug, statusLabels, type Overview, type Project, type Category, type Media, type Notice } from './cms-types';
+import { sendPartWithRecovery,completeWithRecovery,DEFAULT_SITE_CONFIG,type UploadAcknowledgement,type SiteConfig,type ContactMessageStatus } from '@ugc/shared';
+import { fileSize, newSlug, statusLabels, type Overview, type Project, type Category, type Media, type ContactMessage, type Notice } from './cms-types';
 import { DesignEditor } from './editors/design-editor';
 import { PortfolioBuilder } from './editors/portfolio-builder';
 import { TarifarioEditor } from './editors/tarifario-editor';
+import { MessagesInbox } from './editors/messages-inbox';
 
-type View = 'home' | 'portfolio' | 'media' | 'design' | 'tarifario' | 'profile';
+type View = 'home' | 'portfolio' | 'messages' | 'media' | 'design' | 'tarifario' | 'profile';
 const navigation: { id: View; name: string; icon: IconName }[] = [
   { id: 'home', name: 'Inicio', icon: 'home' },
   { id: 'portfolio', name: 'Mi Portafolio', icon: 'projects' },
+  { id: 'messages', name: 'Mensajes', icon: 'mail' },
   { id: 'media', name: 'Fotos y vídeos', icon: 'media' },
   { id: 'design', name: 'Diseño y estilo', icon: 'spark' },
   { id: 'tarifario', name: 'Tarifario privado', icon: 'file' },
@@ -21,6 +23,7 @@ const navigation: { id: View; name: string; icon: IconName }[] = [
 const headings: Record<View, [string, string]> = {
   home: ['Un espacio para lo que creas.', 'Organiza tu contenido y dale forma a tu portafolio, a tu ritmo.'],
   portfolio: ['Edita tu portafolio sección por sección.', 'Ordena, oculta y edita textos, etiquetas, fotos, videos y proyectos en el orden real de tu página.'],
+  messages: ['Buzón de marcas y contactos.', 'Todas las personas y marcas que llenan el formulario de tu portafolio llegan aquí.'],
   media: ['Tus fotos y vídeos.', 'Guarda aquí tus archivos. Después úsalos en tu Hero, Reels, Fotos destacadas o proyectos.'],
   design: ['Colores, tipografía y movimiento.', 'Personaliza la identidad visual y las animaciones de tu portafolio.'],
   tarifario: ['Tu tarifario privado.', 'Actualiza precios, paquetes, extras y planes mensuales de tu ruta /tarifario.'],
@@ -195,6 +198,7 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
   const [editingMedia, setEditingMedia] = useState<Media | null>(null);
   const [mediaFilter, setMediaFilter] = useState('all');
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG), [siteDirty, setSiteDirty] = useState(false);
+  const [messages, setMessages] = useState<ContactMessage[]>([]);
   const operationLock = useRef(false);
   async function request<T>(path: string, body?: object | Blob): Promise<T> {
     let response:Response;
@@ -205,13 +209,15 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
     return response.json() as Promise<T>;
   }
   async function refresh() {
-    const [next, cfg] = await Promise.all([
+    const [next, cfg, inbox] = await Promise.all([
       request<Overview>('/overview'),
       request<{ config: SiteConfig | null }>('/site-config').catch(() => ({ config: null })),
+      request<{ messages: ContactMessage[] }>('/messages').catch(() => ({ messages: [] })),
     ]);
     setData(next);
     if (cfg.config) setSiteConfig(cfg.config);
     else setSiteConfig(DEFAULT_SITE_CONFIG);
+    setMessages(inbox.messages);
     setSiteDirty(false);
     return next;
   }
@@ -290,6 +296,7 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
   function saveProfile(e: FormEvent<HTMLFormElement>) { e.preventDefault(); const f = new FormData(e.currentTarget); void operation(() => request('/profile', { displayName: f.get('displayName'), headline: f.get('headline'), bio: f.get('bio'), status: f.has('visible') ? 'published' : 'draft' }), 'Tu perfil está actualizado.'); }
   function updateSiteConfig(next: SiteConfig) { setSiteConfig(next); setSiteDirty(true); }
   function saveSiteConfig() { void operation(() => request('/site-config', siteConfig), 'Cambios guardados y sincronizados con tu portafolio.'); }
+  function setMessageStatus(id: string, status: ContactMessageStatus) { void operation(() => request(`/messages/${id}/status`, { status }), 'Estado del mensaje actualizado.'); }
   const isConfigView = view === 'design' || view === 'portfolio' || view === 'tarifario';
   const writable = !!data && ['owner', 'editor'].includes(data.role);
   const mediaById = new Map((data?.media ?? []).map(m => [m.id, m]));
@@ -302,7 +309,7 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
       <div className="project-card-body"><span className="card-category">{data?.categories.find(c => c.id === p.categoryId)?.name ?? 'Sin categoría'}</span><h3>{p.title}</h3><p>{p.description || 'Una historia por contar.'}</p>{writable && <div className="card-actions"><button disabled={busy} className="text-button" onClick={() => { setNotice(null); setEditor({ project: p, mediaId: p.mediaId ?? '' }); }}><Icon name="edit" size={15}/>Editar</button><button disabled={busy} className="text-button" onClick={() => void togglePublication(p)}>{p.status === 'published' ? 'Ocultar' : 'Publicar'}<Icon name="arrow" size={14}/></button><button disabled={busy} className="icon-button danger" onClick={() => remove(`/projects/${p.id}/delete`, '¿Eliminar este proyecto? Tus fotos y vídeos seguirán en la biblioteca.')} aria-label={`Eliminar ${p.title}`}><Icon name="trash" size={16}/></button></div>}</div>
     </article>)}</div>;
   }
-  return <div className="workspace"><aside className="workspace-sidebar"><div className="sidebar-top"><span className="eyebrow">TU ESTUDIO</span><nav aria-label="Panel de creadora">{navigation.map(n => <button key={n.id} className={view === n.id ? 'nav-item active' : 'nav-item'} aria-current={view === n.id ? 'page' : undefined} onClick={() => navigate(n.id)} disabled={busy}><Icon name={n.icon}/>{n.name}{n.id === 'portfolio' && !!data?.projects.length && <span className="nav-count">{data.projects.length}</span>}</button>)}</nav></div>
+  return <div className="workspace"><aside className="workspace-sidebar"><div className="sidebar-top"><span className="eyebrow">TU ESTUDIO</span><nav aria-label="Panel de creadora">{navigation.map(n => <button key={n.id} className={view === n.id ? 'nav-item active' : 'nav-item'} aria-current={view === n.id ? 'page' : undefined} onClick={() => navigate(n.id)} disabled={busy}><Icon name={n.icon}/>{n.name}{n.id === 'portfolio' && !!data?.projects.length && <span className="nav-count">{data.projects.length}</span>}{n.id === 'messages' && !!(data?.unreadMessages) && <span className="nav-count nav-count-alert">{data.unreadMessages}</span>}</button>)}</nav></div>
     <div className="sidebar-bottom"><div className="sidebar-tip"><Icon name="spark" size={23}/><strong>Pequeños pasos.<br/>Grandes historias.</strong><p>No tienes que publicarlo todo hoy. Empieza con tu mejor trabajo.</p></div>{data && <div className="storage-mini"><div><span>Tu espacio</span><strong>{fileSize(data.storage.used)} / {fileSize(data.storage.quota)}</strong></div><progress aria-label="Espacio utilizado" max={Math.max(1, data.storage.quota)} value={data.storage.used}/><small>Incluye cargas pendientes.</small></div>}</div></aside>
     <main className="workspace-main"><div className="page-heading"><div><div className="eyebrow">{data?.storage.displayName ?? 'TU PORTAFOLIO'} / {navigation.find(n => n.id === view)?.name}</div><h1>{headings[view][0]}</h1><p>{headings[view][1]}</p></div>{writable && isConfigView ? <button className="button primary" disabled={busy} onClick={saveSiteConfig}><Icon name="check" size={18}/>{busy ? 'Guardando…' : siteDirty ? 'Guardar cambios *' : 'Guardar cambios'}</button> : writable && view === 'media' && <button className="button primary" disabled={busy} onClick={() => { setNotice(null); setShowUpload(true); }}><Icon name="upload" size={18}/>Subir archivos</button>}</div>
     {notice && !editor && !showUpload && <p className={`notice ${notice.tone}`} role={notice.tone === 'error' ? 'alert' : 'status'}>{notice.tone === 'success' && <Icon name="check" size={17}/>} {notice.text}</p>}
@@ -333,6 +340,16 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
           onDeleteProject={(p) => remove(`/projects/${p.id}/delete`, '¿Eliminar este proyecto? Tus fotos y vídeos seguirán en la biblioteca.')}
           onSaveCategory={async (name, visible, existing) => (await saveInlineCategory(name, visible, existing)) !== undefined}
           onDeleteCategory={(c) => remove(`/categories/${c.id}/delete`, '¿Eliminar esta etiqueta? Tus proyectos no se eliminarán.')}
+        />
+      )}
+      {view === 'messages' && (
+        <MessagesInbox
+          messages={messages}
+          writable={writable}
+          busy={busy}
+          onRefresh={() => void refresh()}
+          onSetStatus={setMessageStatus}
+          onDelete={(id) => remove(`/messages/${id}/delete`, '¿Eliminar este mensaje de tu buzón?')}
         />
       )}
       {view === 'media' && <>

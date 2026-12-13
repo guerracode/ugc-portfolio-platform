@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { normalizeSectionOrder, type PortfolioSectionId } from '@ugc/shared';
 import Hero from './hero';
 import FeaturedReels from './featured-reels';
@@ -8,11 +8,13 @@ import FeaturedPhotos from './featured-photos';
 import Portfolio from './portfolio';
 import Motion from './motion';
 import ScrollGuide from './scroll-guide';
+import ContactForm from './contact-form';
 import { SocialIcon } from './social-icon';
 import { useSite } from './site-provider';
 
 export default function Page() {
   const { config } = useSite();
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const { process, about, testimonials, contact, hero } = config;
   const ticker = hero.ticker;
   const orderedSections = normalizeSectionOrder(config.sectionOrder);
@@ -168,10 +170,27 @@ export default function Page() {
               <p className="contact-desc">{contact.description}</p>
               <div className="contact-availability">{contact.availability}</div>
               <div className="contact-actions">
-                <a className="button" href={`mailto:${contact.email}`}>
+                <a
+                  className="button"
+                  href={`mailto:${contact.email}?subject=${encodeURIComponent(
+                    `Colaboración UGC con ${hero.firstName} ${hero.lastName}`
+                  )}`}
+                >
                   {contact.email} <span aria-hidden="true">↗</span>
                 </a>
+                <button
+                  type="button"
+                  className="contact-copy-btn"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(contact.email);
+                    setCopiedEmail(true);
+                    setTimeout(() => setCopiedEmail(false), 2200);
+                  }}
+                >
+                  {copiedEmail ? 'Correo copiado ✓' : 'Copiar correo'}
+                </button>
               </div>
+              <ContactForm />
               <div className="contact-socials">
                 {contact.socials.map((s) => (
                   <a

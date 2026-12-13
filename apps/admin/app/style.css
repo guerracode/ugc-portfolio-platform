@@ -72,5 +72,15 @@
 .inline-category-create{display:flex;gap:10px;align-items:center}
 .inline-category-create input{flex:1}
 .inline-category-create .button{flex-shrink:0}
+/* Messages Inbox */
+.nav-count-alert{background:#7455ba;color:#fff;font-weight:700}
+.inbox-list{display:grid;gap:16px}
+.inbox-card{display:grid;gap:14px;padding:22px 24px}
+.inbox-card.is-unread{border-color:#b69ad6;background:#fdfbff}
+.inbox-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.inbox-sender{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.inbox-email{font-size:12px;color:var(--violet);text-decoration:underline}
+.inbox-meta{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--muted);padding:10px 14px;border-radius:10px;background:#f7f5fa}
+.inbox-body{margin:0;font-size:14px;line-height:1.7;white-space:pre-wrap}
 @media(max-width:1050px){.builder-layout{grid-template-columns:1fr}.builder-map{position:static}}
 @media(max-width:900px){.color-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col,.three-col,.toggle-grid{grid-template-columns:1fr}}

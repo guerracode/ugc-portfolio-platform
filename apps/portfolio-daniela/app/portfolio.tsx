@@ -75,7 +75,9 @@ function ProjectCard({
   );
 }
 
-export default function Portfolio() {
+export type PortfolioBlock = 'videos' | 'photography' | 'brands' | 'services' | 'all';
+
+export default function Portfolio({ section = 'all' }: { section?: PortfolioBlock }) {
   const { config } = useSite();
   const [data, setData] = useState<PublicPortfolio>(DEMO_SITE_CONTENT.portfolio);
   const [isDemoPreview, setIsDemoPreview] = useState(true);
@@ -139,91 +141,100 @@ export default function Portfolio() {
     ? config.servicesSection.items
     : data.services;
 
+  const showVideos = section === 'all' || section === 'videos';
+  const showPhotos = section === 'all' || section === 'photography';
+  const showBrands = section === 'all' || section === 'brands';
+  const showServices = section === 'all' || section === 'services';
+
   return (
     <>
-      <section className="section work" id="portafolio">
-        <div className="section-heading" data-reveal>
-          <div className="section-heading-top">
-            <p className="eyebrow">{config.portfolioSection.eyebrow}</p>
-            {isDemoPreview && (
-              <span className="demo-pill">Vista con contenido de prueba</span>
-            )}
+      {showVideos && (
+        <section className="section work" id="portafolio">
+          <div className="section-heading" data-reveal>
+            <div className="section-heading-top">
+              <p className="eyebrow">{config.portfolioSection.eyebrow}</p>
+              {isDemoPreview && (
+                <span className="demo-pill">Vista con contenido de prueba</span>
+              )}
+            </div>
+            <h2>
+              {config.portfolioSection.titleLine1}
+              <br />
+              <em>{config.portfolioSection.titleEmphasis}</em>
+            </h2>
+            <p>{config.portfolioSection.description}</p>
           </div>
-          <h2>
-            {config.portfolioSection.titleLine1}
-            <br />
-            <em>{config.portfolioSection.titleEmphasis}</em>
-          </h2>
-          <p>{config.portfolioSection.description}</p>
-        </div>
 
-        <div className="filters" role="group" aria-label="Filtrar videos por nicho">
-          <button
-            type="button"
-            aria-pressed={category === 'all'}
-            onClick={() => setCategory('all')}
-          >
-            Todo ({videos.length})
-          </button>
-          {data.categories.map((c) => {
-            const count = videos.filter((i) => i.categorySlug === c.slug).length;
-            return (
-              <button
-                type="button"
-                key={c.slug}
-                aria-pressed={category === c.slug}
-                onClick={() => setCategory(c.slug)}
-              >
-                {c.name} ({count})
-              </button>
-            );
-          })}
-        </div>
-
-        {filteredVideos.length ? (
-          <div className="reel-grid">
-            {filteredVideos.map((item, i) => (
-              <ProjectCard
-                key={item.slug}
-                item={item}
-                index={i}
-                onSelect={setSelected}
-                variant="reel"
-              />
-            ))}
+          <div className="filters" role="group" aria-label="Filtrar videos por nicho">
+            <button
+              type="button"
+              aria-pressed={category === 'all'}
+              onClick={() => setCategory('all')}
+            >
+              Todo ({videos.length})
+            </button>
+            {data.categories.map((c) => {
+              const count = videos.filter((i) => i.categorySlug === c.slug).length;
+              return (
+                <button
+                  type="button"
+                  key={c.slug}
+                  aria-pressed={category === c.slug}
+                  onClick={() => setCategory(c.slug)}
+                >
+                  {c.name} ({count})
+                </button>
+              );
+            })}
           </div>
-        ) : (
-          <p className="empty">Este nicho todavía no tiene videos publicados.</p>
-        )}
-      </section>
 
-      <section className="section photography" id="fotografia">
-        <div className="section-heading" data-reveal>
-          <p className="eyebrow">{config.photographySection.eyebrow}</p>
-          <h2>
-            {config.photographySection.titleLine1}
-            <br />
-            <em>{config.photographySection.titleEmphasis}</em>
-          </h2>
-          <p>{config.photographySection.description}</p>
-        </div>
-        {photos.length ? (
-          <div className="project-grid">
-            {photos.map((item, i) => (
-              <ProjectCard
-                key={item.slug}
-                item={item}
-                index={i}
-                onSelect={setSelected}
-              />
-            ))}
+          {filteredVideos.length ? (
+            <div className="reel-grid">
+              {filteredVideos.map((item, i) => (
+                <ProjectCard
+                  key={item.slug}
+                  item={item}
+                  index={i}
+                  onSelect={setSelected}
+                  variant="reel"
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="empty">Este nicho todavía no tiene videos publicados.</p>
+          )}
+        </section>
+      )}
+
+      {showPhotos && (
+        <section className="section photography" id="fotografia">
+          <div className="section-heading" data-reveal>
+            <p className="eyebrow">{config.photographySection.eyebrow}</p>
+            <h2>
+              {config.photographySection.titleLine1}
+              <br />
+              <em>{config.photographySection.titleEmphasis}</em>
+            </h2>
+            <p>{config.photographySection.description}</p>
           </div>
-        ) : (
-          <p className="empty">La colección de fotografía está en preparación.</p>
-        )}
-      </section>
+          {photos.length ? (
+            <div className="project-grid">
+              {photos.map((item, i) => (
+                <ProjectCard
+                  key={item.slug}
+                  item={item}
+                  index={i}
+                  onSelect={setSelected}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="empty">La colección de fotografía está en preparación.</p>
+          )}
+        </section>
+      )}
 
-      {brands.length > 0 && (
+      {showBrands && brands.length > 0 && (
         <section className="section brands" aria-label="Marcas colaboradoras">
           <p className="eyebrow" data-reveal>
             {config.brandsSection.eyebrow}
@@ -236,35 +247,37 @@ export default function Portfolio() {
         </section>
       )}
 
-      <section className="section services" id="servicios">
-        <div className="section-heading" data-reveal>
-          <p className="eyebrow">{config.servicesSection.eyebrow}</p>
-          <h2>
-            {config.servicesSection.titleLine1}
-            <br />
-            <em>{config.servicesSection.titleEmphasis}</em>
-          </h2>
-          <p>{config.servicesSection.description}</p>
-        </div>
-        {services.length ? (
-          <div className="service-grid" data-reveal>
-            {services.map((s, i) => (
-              <article key={`${s.title}-${i}`}>
-                <span>0{i + 1} /</span>
-                <h3>{s.title}</h3>
-                <p>{s.description}</p>
-                <a className="service-link" href="#contacto">
-                  Cotizar paquete ↗
-                </a>
-              </article>
-            ))}
+      {showServices && (
+        <section className="section services" id="servicios">
+          <div className="section-heading" data-reveal>
+            <p className="eyebrow">{config.servicesSection.eyebrow}</p>
+            <h2>
+              {config.servicesSection.titleLine1}
+              <br />
+              <em>{config.servicesSection.titleEmphasis}</em>
+            </h2>
+            <p>{config.servicesSection.description}</p>
           </div>
-        ) : (
-          <p className="empty">
-            La selección de servicios se publicará cuando Daniela confirme su propuesta.
-          </p>
-        )}
-      </section>
+          {services.length ? (
+            <div className="service-grid" data-reveal>
+              {services.map((s, i) => (
+                <article key={`${s.title}-${i}`}>
+                  <span>0{i + 1} /</span>
+                  <h3>{s.title}</h3>
+                  <p>{s.description}</p>
+                  <a className="service-link" href="#contacto">
+                    Cotizar paquete ↗
+                  </a>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="empty">
+              La selección de servicios se publicará cuando Daniela confirme su propuesta.
+            </p>
+          )}
+        </section>
+      )}
 
       {selected && (
         <div

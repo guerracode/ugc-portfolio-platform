@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { DEFAULT_SITE_CONFIG } from '@ugc/shared';
 import { useSite } from './site-provider';
 import './scroll-guide.css';
 
@@ -399,6 +400,30 @@ export default function ScrollGuide() {
 
   const activeChapter = CHAPTERS[activeIndex] ?? FIRST_CHAPTER;
   const isCompact = viewportMode !== 'desktop';
+  const scrollGuideCfg = config.scrollGuide ?? DEFAULT_SITE_CONFIG.scrollGuide!;
+  const poseUrls: Record<PoseKey, string> = {
+    camera: scrollGuideCfg.poses.cameraUrl || POSES.camera.src,
+    beauty: scrollGuideCfg.poses.beautyUrl || POSES.beauty.src,
+    lifestyle: scrollGuideCfg.poses.lifestyleUrl || POSES.lifestyle.src,
+  };
+  const noteBySectionId: Record<string, string | undefined> = {
+    destacados: scrollGuideCfg.notes?.featuredReels,
+    'fotos-destacadas': scrollGuideCfg.notes?.featuredPhotos,
+    portafolio: scrollGuideCfg.notes?.videos,
+    fotografia: scrollGuideCfg.notes?.photography,
+    servicios: scrollGuideCfg.notes?.services,
+    proceso: scrollGuideCfg.notes?.process,
+    'sobre-mi': scrollGuideCfg.notes?.about,
+    testimonios: scrollGuideCfg.notes?.testimonials,
+    contacto: scrollGuideCfg.notes?.contact,
+  };
+  const customNote = noteBySectionId[activeChapter.id];
+  const displayNote =
+    customNote && customNote.trim().length > 0
+      ? customNote
+      : isCompact
+        ? activeChapter.shortNote
+        : activeChapter.note;
 
   const scrollToChapter = (id: string) => {
     if (id === 'inicio') {
@@ -421,7 +446,7 @@ export default function ScrollGuide() {
               {(Object.keys(POSES) as PoseKey[]).map((key) => (
                 <img
                   key={key}
-                  src={POSES[key].src}
+                  src={poseUrls[key]}
                   alt=""
                   className={`sg-pose${activeChapter.pose === key ? ' is-active' : ''}`}
                   width="482"
@@ -436,7 +461,7 @@ export default function ScrollGuide() {
               }`}
             >
               <span className="sg-bubble-dot" />
-              <span>{isCompact ? activeChapter.shortNote : activeChapter.note}</span>
+              <span>{displayNote}</span>
             </div>
           </div>
         </div>

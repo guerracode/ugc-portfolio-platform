@@ -1,14 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { DEMO_SITE_CONTENT } from './demo-data';
+import { DEFAULT_SITE_CONFIG } from '@ugc/shared';
 import { useSite } from './site-provider';
 import './hero.css';
 
 export default function Hero() {
   const { config } = useSite();
   const { hero, contact, theme } = config;
-  const floatingFrames = DEMO_SITE_CONTENT.hero.floatingFrames;
+  const floatingFrames =
+    hero.floatingFrames && hero.floatingFrames.length > 0
+      ? hero.floatingFrames
+      : DEFAULT_SITE_CONFIG.hero.floatingFrames!;
   const heroParallaxEnabled = theme.animations.heroParallax;
   const sectionRef = useRef<HTMLElement | null>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -137,7 +140,7 @@ export default function Hero() {
             className={`dm-float-card dm-float-card-${index + 1}`}
           >
             <div className="dm-float-media">
-              <img src={frame.imageUrl} alt="" loading="eager" />
+              <img src={frame.imageUrl || '/images/daniela-beauty.webp'} alt="" loading="eager" />
               <span className="dm-float-rec">
                 <i />
                 REC

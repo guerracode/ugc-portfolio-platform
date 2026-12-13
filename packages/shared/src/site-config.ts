@@ -33,6 +33,27 @@ export const bodyFontIds = [
   'manrope',
 ] as const;
 
+export const portfolioSectionIds = [
+  'ticker',
+  'featuredReels',
+  'featuredPhotos',
+  'videos',
+  'photography',
+  'brands',
+  'services',
+  'process',
+  'about',
+  'testimonials',
+  'contact',
+] as const;
+
+export type PortfolioSectionId = (typeof portfolioSectionIds)[number];
+
+export const sectionLayoutItemSchema = z.object({
+  id: z.enum(portfolioSectionIds),
+  visible: z.boolean().default(true),
+});
+
 export const siteThemeSchema = z.object({
   fontDisplay: z.enum(displayFontIds).default('cormorant'),
   fontBody: z.enum(bodyFontIds).default('jakarta'),
@@ -52,6 +73,15 @@ export const siteThemeSchema = z.object({
   }),
 });
 
+export const siteHeroFloatingFrameSchema = z.object({
+  id: z.string().max(80),
+  imageMediaId: mediaId,
+  imageUrl: safeUrl.optional(),
+  alt: shortText,
+  tag: shortText,
+  duration: z.string().max(24),
+});
+
 export const siteHeroSchema = z.object({
   brandMark: z.string().max(16),
   location: shortText,
@@ -67,10 +97,35 @@ export const siteHeroSchema = z.object({
   portraitMediaId: mediaId,
   portraitUrl: safeUrl.optional(),
   portraitAlt: shortText,
+  floatingFrames: z.array(siteHeroFloatingFrameSchema).max(4).optional(),
   highlights: z
     .array(z.object({ value: z.string().max(40), label: shortText }))
     .max(4),
   ticker: z.array(shortText).max(10),
+});
+
+export const siteScrollGuideSchema = z.object({
+  poses: z.object({
+    cameraMediaId: mediaId,
+    cameraUrl: safeUrl.optional(),
+    beautyMediaId: mediaId,
+    beautyUrl: safeUrl.optional(),
+    lifestyleMediaId: mediaId,
+    lifestyleUrl: safeUrl.optional(),
+  }),
+  notes: z
+    .object({
+      featuredReels: shortText.optional(),
+      featuredPhotos: shortText.optional(),
+      videos: shortText.optional(),
+      photography: shortText.optional(),
+      services: shortText.optional(),
+      process: shortText.optional(),
+      about: shortText.optional(),
+      testimonials: shortText.optional(),
+      contact: shortText.optional(),
+    })
+    .optional(),
 });
 
 export const siteFeaturedReelSchema = z.object({
@@ -93,6 +148,26 @@ export const siteFeaturedReelsSchema = z.object({
   titleEmphasis: shortText,
   description: longText,
   items: z.array(siteFeaturedReelSchema).max(6),
+});
+
+export const siteFeaturedPhotoSchema = z.object({
+  id: z.string().max(80),
+  brand: shortText,
+  title: shortText,
+  category: shortText,
+  highlight: shortText,
+  imageMediaId: mediaId,
+  imageUrl: safeUrl.optional(),
+  imageAlt: shortText.optional(),
+});
+
+export const siteFeaturedPhotosSchema = z.object({
+  enabled: z.boolean().default(true),
+  eyebrow: shortText,
+  titleLine1: shortText,
+  titleEmphasis: shortText,
+  description: longText,
+  items: z.array(siteFeaturedPhotoSchema).max(6),
 });
 
 export const siteSectionHeaderSchema = z.object({
@@ -236,8 +311,11 @@ export const siteTarifarioSchema = z.object({
 
 export const siteConfigSchema = z.object({
   theme: siteThemeSchema,
+  sectionOrder: z.array(sectionLayoutItemSchema).max(20).optional(),
+  scrollGuide: siteScrollGuideSchema.optional(),
   hero: siteHeroSchema,
   featuredReels: siteFeaturedReelsSchema,
+  featuredPhotos: siteFeaturedPhotosSchema.optional(),
   portfolioSection: siteSectionHeaderSchema,
   photographySection: siteSectionHeaderSchema,
   brandsSection: z.object({
@@ -257,6 +335,41 @@ export const siteConfigSchema = z.object({
 export type SiteConfig = z.infer<typeof siteConfigSchema>;
 export type SiteTheme = z.infer<typeof siteThemeSchema>;
 export type SiteTarifario = z.infer<typeof siteTarifarioSchema>;
+export type SectionLayoutItem = z.infer<typeof sectionLayoutItemSchema>;
+
+export const DEFAULT_SECTION_ORDER: SectionLayoutItem[] = [
+  { id: 'ticker', visible: true },
+  { id: 'featuredReels', visible: true },
+  { id: 'featuredPhotos', visible: true },
+  { id: 'videos', visible: true },
+  { id: 'photography', visible: true },
+  { id: 'brands', visible: true },
+  { id: 'services', visible: true },
+  { id: 'process', visible: true },
+  { id: 'about', visible: true },
+  { id: 'testimonials', visible: true },
+  { id: 'contact', visible: true },
+];
+
+export function normalizeSectionOrder(
+  order?: SectionLayoutItem[] | null
+): SectionLayoutItem[] {
+  const seen = new Set<PortfolioSectionId>();
+  const result: SectionLayoutItem[] = [];
+  for (const item of order ?? []) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      result.push(item);
+    }
+  }
+  for (const def of DEFAULT_SECTION_ORDER) {
+    if (!seen.has(def.id)) {
+      seen.add(def.id);
+      result.push(def);
+    }
+  }
+  return result;
+}
 
 export function collectSiteConfigMediaIds(config: SiteConfig): string[] {
   const ids = new Set<string>();
@@ -264,11 +377,22 @@ export function collectSiteConfigMediaIds(config: SiteConfig): string[] {
     if (id && id.trim()) ids.add(id.trim());
   };
   add(config.hero.portraitMediaId);
+  for (const frame of config.hero.floatingFrames ?? []) {
+    add(frame.imageMediaId);
+  }
+  if (config.scrollGuide) {
+    add(config.scrollGuide.poses.cameraMediaId);
+    add(config.scrollGuide.poses.beautyMediaId);
+    add(config.scrollGuide.poses.lifestyleMediaId);
+  }
   add(config.about.imageMediaId);
   add(config.about.accentImageMediaId);
   for (const reel of config.featuredReels.items) {
     add(reel.videoMediaId);
     add(reel.posterMediaId);
+  }
+  for (const photo of config.featuredPhotos?.items ?? []) {
+    add(photo.imageMediaId);
   }
   return Array.from(ids);
 }
@@ -292,6 +416,28 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       intensity: 'normal',
     },
   },
+  sectionOrder: DEFAULT_SECTION_ORDER,
+  scrollGuide: {
+    poses: {
+      cameraMediaId: null,
+      cameraUrl: '/images/daniela-camera.webp',
+      beautyMediaId: null,
+      beautyUrl: '/images/daniela-beauty.webp',
+      lifestyleMediaId: null,
+      lifestyleUrl: '/images/daniela-lifestyle.webp',
+    },
+    notes: {
+      featuredReels: '01 · Mis colaboraciones favoritas',
+      featuredPhotos: '02 · Fotos destacadas',
+      videos: '03 · Reels y videos UGC',
+      photography: '04 · Fotografía con luz natural',
+      services: '05 · Paquetes para tu marca',
+      process: '06 · Así trabajamos juntas',
+      about: '07 · La persona tras la cámara',
+      testimonials: '08 · Lo que dicen las marcas',
+      contact: '09 · ¿Creamos tu próxima campaña?',
+    },
+  },
   hero: {
     brandMark: 'DM',
     location: 'GUADALAJARA, MÉXICO',
@@ -308,6 +454,24 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     portraitMediaId: null,
     portraitUrl: '/images/daniela-camera.webp',
     portraitAlt: 'Daniela sonriendo con su cámara',
+    floatingFrames: [
+      {
+        id: 'frame-beauty',
+        imageMediaId: null,
+        imageUrl: '/images/daniela-beauty.webp',
+        alt: 'Escena editorial de rutina de skincare y belleza',
+        tag: 'SKINCARE REEL',
+        duration: '00:18',
+      },
+      {
+        id: 'frame-lifestyle',
+        imageMediaId: null,
+        imageUrl: '/images/daniela-lifestyle.webp',
+        alt: 'Escena editorial de estilo de vida frente al espejo',
+        tag: 'LIFESTYLE UGC',
+        duration: '00:24',
+      },
+    ],
     highlights: [
       { value: '9:16', label: 'Video vertical & Reels' },
       { value: '4K', label: 'Fotografía editorial' },
@@ -323,7 +487,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   },
   featuredReels: {
     enabled: true,
-    eyebrow: 'COLABORACIONES DESTACADAS',
+    eyebrow: 'COLABORACIONES DESTACADAS · VIDEO',
     titleLine1: 'Reels que',
     titleEmphasis: 'dejan huella.',
     description:
@@ -364,6 +528,46 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         posterMediaId: null,
         videoUrl: '/demo/videos/reel-wellness.mp4',
         posterUrl: '/demo/images/ugc-wellness.jpg',
+      },
+    ],
+  },
+  featuredPhotos: {
+    enabled: true,
+    eyebrow: 'FOTOGRAFÍA DESTACADA · EDITORIAL',
+    titleLine1: 'Imágenes que',
+    titleEmphasis: 'enamoran.',
+    description:
+      'Fotografía UGC de producto y lifestyle pensada para e-commerce, lanzamientos y feeds con identidad propia.',
+    items: [
+      {
+        id: 'fphoto-1',
+        brand: 'Aura Botánica',
+        title: 'Luz de Mañana · Sérum',
+        category: 'Skincare',
+        highlight: 'Serie e-commerce · Luz natural',
+        imageMediaId: null,
+        imageUrl: '/demo/images/ugc-skincare.jpg',
+        imageAlt: 'Fotografía editorial de sérum sobre piedra travertino',
+      },
+      {
+        id: 'fphoto-2',
+        brand: 'Luma Skin',
+        title: 'Seda & Rubor · Flatlay',
+        category: 'Beauty',
+        highlight: 'Campaña visual · Golden hour',
+        imageMediaId: null,
+        imageUrl: '/demo/images/ugc-beauty.jpg',
+        imageAlt: 'Flatlay editorial de belleza sobre lino marfil',
+      },
+      {
+        id: 'fphoto-3',
+        brand: 'Casa Nube',
+        title: 'Mañanas Lentas · Café',
+        category: 'Lifestyle',
+        highlight: 'Contenido orgánico · Hospitalidad',
+        imageMediaId: null,
+        imageUrl: '/demo/images/ugc-lifestyle.jpg',
+        imageAlt: 'Fotografía lifestyle de matcha y cámara analógica',
       },
     ],
   },

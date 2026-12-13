@@ -56,7 +56,31 @@ export async function getPublicPortfolio(db: D1Database, slug: string, origin='h
           hero: {
             ...cfg.hero,
             portraitUrl: mediaUrl(cfg.hero.portraitMediaId, cfg.hero.portraitUrl),
+            floatingFrames: cfg.hero.floatingFrames?.map((frame) => ({
+              ...frame,
+              imageUrl: mediaUrl(frame.imageMediaId, frame.imageUrl),
+            })),
           },
+          scrollGuide: cfg.scrollGuide
+            ? {
+                ...cfg.scrollGuide,
+                poses: {
+                  ...cfg.scrollGuide.poses,
+                  cameraUrl: mediaUrl(
+                    cfg.scrollGuide.poses.cameraMediaId,
+                    cfg.scrollGuide.poses.cameraUrl
+                  ),
+                  beautyUrl: mediaUrl(
+                    cfg.scrollGuide.poses.beautyMediaId,
+                    cfg.scrollGuide.poses.beautyUrl
+                  ),
+                  lifestyleUrl: mediaUrl(
+                    cfg.scrollGuide.poses.lifestyleMediaId,
+                    cfg.scrollGuide.poses.lifestyleUrl
+                  ),
+                },
+              }
+            : undefined,
           about: {
             ...cfg.about,
             imageUrl: mediaUrl(cfg.about.imageMediaId, cfg.about.imageUrl),
@@ -70,6 +94,15 @@ export async function getPublicPortfolio(db: D1Database, slug: string, origin='h
               posterUrl: mediaUrl(reel.posterMediaId, reel.posterUrl),
             })),
           },
+          featuredPhotos: cfg.featuredPhotos
+            ? {
+                ...cfg.featuredPhotos,
+                items: cfg.featuredPhotos.items.map((photo) => ({
+                  ...photo,
+                  imageUrl: mediaUrl(photo.imageMediaId, photo.imageUrl),
+                })),
+              }
+            : undefined,
         };
       }
     } catch {

@@ -42,4 +42,31 @@
 .cms-media-picker{display:grid;gap:10px}
 .cms-media-thumb{width:130px;height:96px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 .cms-media-thumb img,.cms-media-thumb video{width:100%;height:100%;object-fit:cover}
+/* Visual Portfolio Page Map Builder */
+.builder-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
+.builder-map{padding:20px;position:sticky;top:20px;display:grid;gap:14px}
+.builder-map-head p{font-size:11px;margin:6px 0 0}
+.builder-map-group{display:grid;gap:6px}
+.builder-map-item{text-align:left;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:#faf9fc;display:flex;align-items:center;justify-content:space-between}
+.builder-map-item.is-active,.builder-order-row.is-active{border-color:#9e82bd;background:#f3ecfa}
+.builder-map-item strong,.builder-order-select strong{display:block;font-size:12px;color:var(--ink)}
+.builder-map-item small,.builder-order-select small{display:block;font-size:10px;color:var(--muted)}
+.builder-map-divider{font-size:9px;letter-spacing:.14em;color:#a099a8;font-weight:700;padding-top:4px}
+.builder-order-list{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.builder-order-row{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#fff}
+.builder-order-row.is-hidden{opacity:.58;background:#f8f8f7}
+.builder-order-select{flex:1;min-width:0;text-align:left;padding:2px}
+.builder-order-controls{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.builder-order-controls button{font-size:10px;padding:4px 7px;border-radius:6px;border:1px solid #e2dfe7;background:#fff;color:#625c69}
+.builder-order-controls button:hover:not(:disabled){border-color:#9e82bd;color:var(--violet)}
+.builder-order-controls button.is-on{background:#e7f1eb;border-color:#c6dfd0;color:#2b6c55;font-weight:600}
+.builder-editor{min-width:0}
+.builder-projects-box{border-top:1px solid var(--line);padding-top:20px;display:grid;gap:18px}
+.builder-tags-box{border-top:1px solid var(--line);padding-top:18px;display:grid;gap:12px}
+.builder-tags-box h4{margin:0;font-size:13px}
+.builder-tags-list{display:flex;flex-wrap:wrap;gap:8px}
+.builder-tag-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:#f1ecf7;color:#5e497a;font-size:11px;font-weight:600}
+.builder-tag-pill button{font-size:14px;line-height:1;color:#8a6ea8}
+.builder-tag-form{display:flex;gap:10px;align-items:center;max-width:480px}
+@media(max-width:1050px){.builder-layout{grid-template-columns:1fr}.builder-map{position:static}}
 @media(max-width:900px){.color-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col,.three-col,.toggle-grid{grid-template-columns:1fr}}

@@ -22,6 +22,7 @@ beforeAll(async () => {
   await sql(await readFile(new NodeURL('../../../packages/database/migrations/0001_initial.sql', import.meta.url), 'utf8'));
   await sql(await readFile(new NodeURL('../../../packages/database/migrations/0003_cms.sql', import.meta.url), 'utf8'));
   await sql(await readFile(new NodeURL('../../../packages/database/migrations/0005_site_config.sql', import.meta.url), 'utf8'));
+  await sql(await readFile(new NodeURL('../../../packages/database/migrations/0006_item_metrics.sql', import.meta.url), 'utf8'));
   await sql(await readFile(new NodeURL('../../../packages/database/seeds/demo.sql', import.meta.url), 'utf8'));
   await sql(`
     UPDATE tenants SET internal_notes = 'PRIVATE_TENANT' WHERE id = 'demo-caro';

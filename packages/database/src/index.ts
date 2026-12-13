@@ -5,6 +5,7 @@ type ItemRow = {
   slug: string; title: string; description: string; categorySlug: string | null;
   url: string | null; alt: string | null; kind: 'image' | 'video' | null;
   mediaId:string|null; state:string|null; thumbnailId:string|null; thumbnailAlt:string|null;
+  publishedDate:string|null; metricsLabel:string|null;
 };
 
 export async function getPublicPortfolio(db: D1Database, slug: string, origin='http://localhost:8787'): Promise<PublicPortfolio | null> {
@@ -16,7 +17,7 @@ export async function getPublicPortfolio(db: D1Database, slug: string, origin='h
     JOIN tenants t ON t.id = c.tenant_id
     WHERE t.slug = ? AND t.status = 'published' AND c.status = 'published'
     ORDER BY c.sort_order, c.id`).bind(slug);
-  const items = db.prepare(`SELECT p.slug, p.title, p.description, c.slug AS categorySlug,
+  const items = db.prepare(`SELECT p.slug, p.title, p.description, p.published_date AS publishedDate, p.metrics_label AS metricsLabel, c.slug AS categorySlug,
     m.public_url AS url, m.alt, m.kind, m.id AS mediaId,m.upload_state AS state,
     thumb.id AS thumbnailId,thumb.alt AS thumbnailAlt FROM portfolio_items p
     JOIN tenants t ON t.id = p.tenant_id
@@ -120,10 +121,12 @@ export async function getPublicPortfolio(db: D1Database, slug: string, origin='h
   return publicPortfolioSchema.parse({
     slug: row.slug, displayName: row.displayName, headline: row.headline, bio: row.bio,
     categories: results[1]?.results,
-    items: (results[2]?.results as ItemRow[]).map(({slug, title, description, categorySlug, url, alt, kind,mediaId,state,thumbnailId,thumbnailAlt}) => ({
+    items: (results[2]?.results as ItemRow[]).map(({slug, title, description, categorySlug, url, alt, kind,mediaId,state,thumbnailId,thumbnailAlt,publishedDate,metricsLabel}) => ({
       slug, title, description, categorySlug,
       media: kind && (url || (state==='ready'&&mediaId)) ? { url:state==='ready'?`${origin}/api/public/media/${mediaId}`:url!, alt: alt ?? '', kind } : null,
       thumbnail: thumbnailId?{url:`${origin}/api/public/media/${thumbnailId}`,alt:thumbnailAlt??'',kind:'image'}:null,
+      ...(publishedDate ? { publishedDate } : {}),
+      ...(metricsLabel ? { metricsLabel } : {}),
     })),
     brands: results[3]?.results, services: results[4]?.results,
     ...(resolvedSiteConfig ? { siteConfig: resolvedSiteConfig } : {}),

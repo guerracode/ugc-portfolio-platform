@@ -761,20 +761,35 @@ export function PortfolioBuilder({
               </label>
             </div>
 
-            <label>
-              Descripción
-              <textarea
-                disabled={disabled}
-                rows={2}
-                value={config.featuredReels.description}
-                onChange={(e) =>
-                  onChange({
-                    ...config,
-                    featuredReels: { ...config.featuredReels, description: e.target.value },
-                  })
-                }
-              />
-            </label>
+            <div className="two-col">
+              <label>
+                Descripción
+                <textarea
+                  disabled={disabled}
+                  rows={2}
+                  value={config.featuredReels.description}
+                  onChange={(e) =>
+                    onChange({
+                      ...config,
+                      featuredReels: { ...config.featuredReels, description: e.target.value },
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Texto del botón / enlace
+                <input
+                  disabled={disabled}
+                  value={config.featuredReels.ctaLabel ?? 'Explorar todos los videos'}
+                  onChange={(e) =>
+                    onChange({
+                      ...config,
+                      featuredReels: { ...config.featuredReels, ctaLabel: e.target.value },
+                    })
+                  }
+                />
+              </label>
+            </div>
 
             {config.featuredReels.items.map((reel, idx) => (
               <div key={reel.id} className="repeater-card">
@@ -991,20 +1006,35 @@ export function PortfolioBuilder({
               </label>
             </div>
 
-            <label>
-              Descripción
-              <textarea
-                disabled={disabled}
-                rows={2}
-                value={featuredPhotos.description}
-                onChange={(e) =>
-                  onChange({
-                    ...config,
-                    featuredPhotos: { ...featuredPhotos, description: e.target.value },
-                  })
-                }
-              />
-            </label>
+            <div className="two-col">
+              <label>
+                Descripción
+                <textarea
+                  disabled={disabled}
+                  rows={2}
+                  value={featuredPhotos.description}
+                  onChange={(e) =>
+                    onChange({
+                      ...config,
+                      featuredPhotos: { ...featuredPhotos, description: e.target.value },
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Texto del botón / enlace
+                <input
+                  disabled={disabled}
+                  value={featuredPhotos.ctaLabel ?? 'Explorar toda la fotografía'}
+                  onChange={(e) =>
+                    onChange({
+                      ...config,
+                      featuredPhotos: { ...featuredPhotos, ctaLabel: e.target.value },
+                    })
+                  }
+                />
+              </label>
+            </div>
 
             {featuredPhotos.items.map((photo, idx) => (
               <div key={photo.id} className="repeater-card">

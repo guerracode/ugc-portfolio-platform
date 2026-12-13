@@ -37,7 +37,7 @@ export default function FeaturedPhotos() {
         <div className="featured-reels-intro">
           <p>{featuredPhotos.description}</p>
           <a className="text-link" href="#fotografia">
-            Explorar toda la fotografía ↗
+            {featuredPhotos.ctaLabel || 'Explorar toda la fotografía'} ↗
           </a>
         </div>
       </div>

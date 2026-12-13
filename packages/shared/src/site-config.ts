@@ -147,6 +147,7 @@ export const siteFeaturedReelsSchema = z.object({
   titleLine1: shortText,
   titleEmphasis: shortText,
   description: longText,
+  ctaLabel: shortText.optional(),
   items: z.array(siteFeaturedReelSchema).max(6),
 });
 
@@ -167,6 +168,7 @@ export const siteFeaturedPhotosSchema = z.object({
   titleLine1: shortText,
   titleEmphasis: shortText,
   description: longText,
+  ctaLabel: shortText.optional(),
   items: z.array(siteFeaturedPhotoSchema).max(6),
 });
 
@@ -564,6 +566,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     titleEmphasis: 'dejan huella.',
     description:
       'Una selección curada de campañas clave en formato vertical, creadas para captar atención en los primeros 3 segundos.',
+    ctaLabel: 'Explorar todos los videos',
     items: [
       {
         id: 'feat-1',
@@ -610,6 +613,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     titleEmphasis: 'enamoran.',
     description:
       'Fotografía UGC de producto y lifestyle pensada para e-commerce, lanzamientos y feeds con identidad propia.',
+    ctaLabel: 'Explorar toda la fotografía',
     items: [
       {
         id: 'fphoto-1',

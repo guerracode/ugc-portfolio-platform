@@ -61,6 +61,12 @@ function ProjectCard({
         <div>
           <h3>{item.title}</h3>
           <p>{item.description}</p>
+          {(item.publishedDate || item.metricsLabel) && (
+            <div className="project-meta-pills">
+              {item.publishedDate && <span className="project-meta-date">{item.publishedDate}</span>}
+              {item.metricsLabel && <span className="project-meta-reach">{item.metricsLabel}</span>}
+            </div>
+          )}
         </div>
         <button
           type="button"
@@ -326,8 +332,14 @@ export default function Portfolio({ section = 'all' }: { section?: PortfolioBloc
               <p className="eyebrow">
                 {selected.categorySlug?.toUpperCase() ?? 'PROYECTO'} ·{' '}
                 {selected.media?.kind === 'video' ? 'VIDEO UGC' : 'FOTOGRAFÍA'}
+                {selected.publishedDate ? ` · ${selected.publishedDate}` : ''}
               </p>
               <h3>{selected.title}</h3>
+              {selected.metricsLabel && (
+                <div className="project-meta-pills">
+                  <span className="project-meta-reach">{selected.metricsLabel}</span>
+                </div>
+              )}
               <p>{selected.description}</p>
               <a
                 className="button"

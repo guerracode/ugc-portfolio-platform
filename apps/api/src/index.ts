@@ -11,7 +11,11 @@ import { runMaintenance } from './maintenance';
 
 export type Bindings = CmsBindings & { PUBLIC_ORIGINS: string };
 const app = new Hono<{ Bindings: Bindings }>();
-app.use('*', secureHeaders());
+app.use('*', (c, next) =>
+  secureHeaders({
+    crossOriginResourcePolicy: c.req.path.includes('/media/') ? 'cross-origin' : 'same-origin',
+  })(c, next)
+);
 app.use('/api/public/*', async (c, next) => {
   c.header('Cache-Control', 'no-store');
   return cors({
@@ -35,7 +39,9 @@ app.get('/api/public/media/:id',async c=>{
         WHERE pt.tenant_id=m.tenant_id AND pt.media_id=m.id AND p.status='published')
       OR EXISTS(SELECT 1 FROM tenant_config_media tcm WHERE tcm.tenant_id=m.tenant_id AND tcm.media_id=m.id))`).bind(c.req.param('id')).first<{object_key:string;mime_type:string}>();
   if(!row) return c.json({error:'Not found'},404);
-  return serveMedia(c.env.MEDIA,row,c.req.header('range'));
+  const res = await serveMedia(c.env.MEDIA,row,c.req.header('range'));
+  res.headers.set('Cross-Origin-Resource-Policy','cross-origin');
+  return res;
 });
 app.route('/', privateApp);
 app.notFound(c => c.json({ error: 'Not found' }, 404));

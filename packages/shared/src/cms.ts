@@ -5,6 +5,8 @@ export const projectInputSchema = z.object({
   slug, title: z.string().trim().min(1).max(160), description: z.string().max(5000),
   status: publicationSchema, sortOrder: z.number().int().min(0).max(100000),
   categoryId: z.string().max(100).nullable(), mediaId: z.string().max(100).nullable(), thumbnailId: z.string().max(100).nullable(),
+  publishedDate: z.string().max(40).optional(),
+  metricsLabel: z.string().max(160).optional(),
 }).strict();
 export const categoryInputSchema = z.object({slug, name:z.string().trim().min(1).max(100), status:publicationSchema, sortOrder:z.number().int().min(0).max(100000)}).strict();
 export const uploadInputSchema = z.object({

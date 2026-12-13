@@ -34,7 +34,7 @@ cms.onError((error,c)=>{
 cms.get('/overview',async c=>{
   const tenant=c.get('tenant');
   const result=await c.env.DB.batch([
-    c.env.DB.prepare('SELECT id,slug,title,description,status,sort_order AS sortOrder,category_id AS categoryId,media_id AS mediaId,(SELECT media_id FROM project_thumbnails WHERE project_id=portfolio_items.id AND tenant_id=portfolio_items.tenant_id) AS thumbnailId FROM portfolio_items WHERE tenant_id=? ORDER BY sort_order,id').bind(tenant.id),
+    c.env.DB.prepare('SELECT id,slug,title,description,published_date AS publishedDate,metrics_label AS metricsLabel,status,sort_order AS sortOrder,category_id AS categoryId,media_id AS mediaId,(SELECT media_id FROM project_thumbnails WHERE project_id=portfolio_items.id AND tenant_id=portfolio_items.tenant_id) AS thumbnailId FROM portfolio_items WHERE tenant_id=? ORDER BY sort_order,id').bind(tenant.id),
     c.env.DB.prepare('SELECT id,slug,name,status,sort_order AS sortOrder FROM categories WHERE tenant_id=? ORDER BY sort_order,id').bind(tenant.id),
     c.env.DB.prepare('SELECT id,kind,alt,byte_size AS size,mime_type AS mime,file_name AS filename,purpose,upload_state AS state,created_at AS createdAt FROM media WHERE tenant_id=? ORDER BY created_at DESC,id').bind(tenant.id),
     c.env.DB.prepare('SELECT storage_limit_bytes AS quota,display_name AS displayName,headline,bio,status,(SELECT COALESCE(SUM(byte_size),0) FROM media WHERE tenant_id=tenants.id) AS used FROM tenants WHERE id=?').bind(tenant.id),
@@ -90,8 +90,8 @@ for(const mode of ['create','update'] as const){
       if(mediaId && !await c.env.DB.prepare(`SELECT id FROM media WHERE id=? AND tenant_id=? AND upload_state='ready' ${thumbnail?"AND kind='image'":''}`).bind(mediaId,t).first()) return c.json({error:'Invalid media'},400);
     }
     const statements=mode==='create'?
-      [c.env.DB.prepare('INSERT INTO portfolio_items(id,tenant_id,slug,title,description,status,sort_order,category_id,media_id) VALUES(?,?,?,?,?,?,?,?,?)').bind(id,t,d.slug,d.title,d.description,d.status,d.sortOrder,d.categoryId,d.mediaId)]:
-      [c.env.DB.prepare('UPDATE portfolio_items SET slug=?,title=?,description=?,status=?,sort_order=?,category_id=?,media_id=? WHERE id=? AND tenant_id=?').bind(d.slug,d.title,d.description,d.status,d.sortOrder,d.categoryId,d.mediaId,id,t)];
+      [c.env.DB.prepare('INSERT INTO portfolio_items(id,tenant_id,slug,title,description,published_date,metrics_label,status,sort_order,category_id,media_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(id,t,d.slug,d.title,d.description,d.publishedDate??'',d.metricsLabel??'',d.status,d.sortOrder,d.categoryId,d.mediaId)]:
+      [c.env.DB.prepare('UPDATE portfolio_items SET slug=?,title=?,description=?,published_date=?,metrics_label=?,status=?,sort_order=?,category_id=?,media_id=? WHERE id=? AND tenant_id=?').bind(d.slug,d.title,d.description,d.publishedDate??'',d.metricsLabel??'',d.status,d.sortOrder,d.categoryId,d.mediaId,id,t)];
     statements.push(c.env.DB.prepare('DELETE FROM project_thumbnails WHERE tenant_id=? AND project_id=?').bind(t,id));
     if(d.thumbnailId) statements.push(c.env.DB.prepare('INSERT INTO project_thumbnails(tenant_id,project_id,media_id) VALUES(?,?,?)').bind(t,id,d.thumbnailId));
     if(d.status==='published') statements.push(c.env.DB.prepare("UPDATE media SET status='published' WHERE tenant_id=? AND id IN (?,?) AND upload_state='ready'").bind(t,d.mediaId,d.thumbnailId));
@@ -244,7 +244,7 @@ export async function serveMedia(bucket:R2Bucket,row:Pick<Media,'object_key'|'mi
   }
   const object=await bucket.get(row.object_key,{range:{offset,length}});
   if(!object) return new Response('Not found',{status:404});
-  const headers=new Headers({'Content-Type':row.mime_type,'Content-Length':String(length),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes','Content-Disposition':'inline'});
+  const headers=new Headers({'Content-Type':row.mime_type,'Content-Length':String(length),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes','Content-Disposition':'inline','Cross-Origin-Resource-Policy':'cross-origin'});
   if(status===206) headers.set('Content-Range',`bytes ${offset}-${offset+length-1}/${head.size}`);
   return new Response(object.body,{status,headers});
 }

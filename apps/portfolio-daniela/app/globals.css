@@ -619,6 +619,33 @@ h2 {
   opacity: 0.85;
 }
 
+.project-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.project-meta-date,
+.project-meta-reach {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.project-meta-date {
+  background: rgba(168, 117, 128, 0.14);
+  color: var(--plum);
+}
+
+.project-meta-reach {
+  background: var(--blush);
+  color: var(--plum);
+  border: 1px solid rgba(168, 117, 128, 0.3);
+  font-weight: 600;
+}
+
 .project-expand {
   margin-left: auto;
   flex-shrink: 0;

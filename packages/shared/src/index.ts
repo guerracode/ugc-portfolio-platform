@@ -16,6 +16,7 @@ export const publicPortfolioSchema = z.object({
   items: z.array(z.object({
     slug: slugSchema, title: text, description: text,
     categorySlug: slugSchema.nullable(), media: publicMediaSchema.nullable(), thumbnail: publicMediaSchema.nullable().optional(),
+    publishedDate: text.optional(), metricsLabel: text.optional(),
   })),
   brands: z.array(z.object({ name: text })),
   services: z.array(z.object({ title: text, description: text })),

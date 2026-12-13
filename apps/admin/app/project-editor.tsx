@@ -37,6 +37,8 @@ export function ProjectEditor({
   const [step, setStep] = useState(0);
   const [title, setTitle] = useState(project?.title ?? '');
   const [description, setDescription] = useState(project?.description ?? '');
+  const [publishedDate, setPublishedDate] = useState(project?.publishedDate ?? '');
+  const [metricsLabel, setMetricsLabel] = useState(project?.metricsLabel ?? '');
   const [mediaId, setMediaId] = useState(project?.mediaId ?? initialMediaId);
   const [categoryId, setCategoryId] = useState(project?.categoryId ?? '');
   const [newCatName, setNewCatName] = useState('');
@@ -71,6 +73,8 @@ export function ProjectEditor({
     const dirty =
       title !== (project?.title ?? '') ||
       description !== (project?.description ?? '') ||
+      publishedDate !== (project?.publishedDate ?? '') ||
+      metricsLabel !== (project?.metricsLabel ?? '') ||
       mediaId !== (project?.mediaId ?? initialMediaId) ||
       categoryId !== (project?.categoryId ?? '') ||
       thumbnailId !== (project?.thumbnailId ?? '') ||
@@ -128,6 +132,8 @@ export function ProjectEditor({
         slug: project?.slug ?? newSlug(title),
         title: title.trim(),
         description,
+        publishedDate: publishedDate.trim(),
+        metricsLabel: metricsLabel.trim(),
         mediaId,
         categoryId: categoryId || null,
         thumbnailId: thumbnailId || null,
@@ -307,6 +313,26 @@ export function ProjectEditor({
                   rows={4}
                 />
               </label>
+              <div className="two-col">
+                <label>
+                  Fecha de publicación <span className="optional">opcional</span>
+                  <input
+                    value={publishedDate}
+                    onChange={(e) => setPublishedDate(e.target.value)}
+                    placeholder="Ej. Dic 2026 o 13/12/2026"
+                    maxLength={40}
+                  />
+                </label>
+                <label>
+                  Alcance / Vistas / Resultados <span className="optional">opcional</span>
+                  <input
+                    value={metricsLabel}
+                    onChange={(e) => setMetricsLabel(e.target.value)}
+                    placeholder="Ej. 45K vistas · 3.2x ROAS"
+                    maxLength={160}
+                  />
+                </label>
+              </div>
               <div className="inline-category-box">
                 <label>
                   Categoría <span className="optional">opcional</span>

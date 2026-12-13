@@ -1,5 +1,5 @@
 export type Status = 'draft' | 'published' | 'archived';
-export type Project = { id: string; slug: string; title: string; description: string; status: Status; sortOrder: number; categoryId: string | null; mediaId: string | null; thumbnailId: string | null };
+export type Project = { id: string; slug: string; title: string; description: string; publishedDate?: string; metricsLabel?: string; status: Status; sortOrder: number; categoryId: string | null; mediaId: string | null; thumbnailId: string | null };
 export type Category = { id: string; slug: string; name: string; status: Status; sortOrder: number };
 export type Media = { id: string; kind: 'image' | 'video'; filename: string; size: number; state: string; alt: string; purpose: string };
 export type Overview = { role: string; projects: Project[]; categories: Category[]; media: Media[]; storage: { quota: number; used: number; displayName: string; headline: string; bio: string; status: Status }; partBytes: number };

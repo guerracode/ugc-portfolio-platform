@@ -92,7 +92,7 @@ export default function FeaturedReels() {
         <div className="featured-reels-intro">
           <p>{featuredReels.description}</p>
           <a className="text-link" href="#portafolio">
-            Explorar todos los videos ↗
+            {featuredReels.ctaLabel || 'Explorar todos los videos'} ↗
           </a>
         </div>
       </div>

@@ -1,8 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
-import type { SiteTarifario } from '@ugc/shared';
+import { Fragment, useMemo, useState } from 'react';
+import {
+  normalizeTarifarioSectionOrder,
+  type SiteTarifario,
+  type TarifarioSectionId,
+} from '@ugc/shared';
 import { useSite } from '../site-provider';
 import './tarifario.css';
 
@@ -102,6 +106,274 @@ export default function TarifarioClient() {
     );
   }
 
+  const orderedSections = normalizeTarifarioSectionOrder(data.sectionOrder);
+
+  function renderTarifarioSection(id: TarifarioSectionId) {
+    switch (id) {
+      case 'about':
+        return (
+          <section className="tr-section tr-about">
+            <div className="tr-about-photo">
+              <img
+                src="/images/daniela-lifestyle.webp"
+                alt="Daniela Morales en sesión editorial"
+                width="450"
+                height="798"
+                loading="lazy"
+              />
+            </div>
+            <div className="tr-about-copy">
+              <p className="tr-eyebrow">{data.about.eyebrow}</p>
+              <h2>
+                {data.about.titleLine1}
+                <br />
+                <em>{data.about.titleEmphasis}</em>
+              </h2>
+              {data.about.paragraphs.map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+              <p className="tr-personal-note">“{data.about.personalNote}”</p>
+            </div>
+          </section>
+        );
+      case 'packages':
+        return (
+          <section id="paquetes" className="tr-section tr-packages">
+            <div className="tr-section-header">
+              <p className="tr-eyebrow">01 / VIDEOS INDIVIDUALES Y PAQUETES</p>
+              <h2>
+                Producción UGC
+                <br />
+                <em>a tu medida.</em>
+              </h2>
+              <p className="tr-section-desc">
+                Haz clic en cualquier paquete para armar tu cotización estimada al instante.
+              </p>
+            </div>
+
+            <div className="tr-package-grid">
+              {data.packages.map((pkg) => {
+                const isSelected = selectedPackageId === pkg.id;
+                return (
+                  <article
+                    key={pkg.id}
+                    className={`tr-card${pkg.featured ? ' is-featured' : ''}${
+                      isSelected ? ' is-selected' : ''
+                    }`}
+                  >
+                    <div className="tr-card-top">
+                      {pkg.badge ? (
+                        <span className="tr-badge">{pkg.badge}</span>
+                      ) : (
+                        <span className="tr-badge tr-badge-soft">Individual</span>
+                      )}
+                      <h3>{pkg.name}</h3>
+                      <p className="tr-card-sub">{pkg.subtitle}</p>
+                    </div>
+
+                    <div className="tr-price-block">
+                      <div className="tr-price-row">
+                        <strong className="tr-price">{formatMxn(pkg.priceMxn)}</strong>
+                        {pkg.originalPriceMxn && (
+                          <span className="tr-price-old">
+                            {formatMxn(pkg.originalPriceMxn)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <ul className="tr-list">
+                      {pkg.deliverables.map((item) => (
+                        <li key={item}>
+                          <span aria-hidden="true">✓</span> {item}
+                        </li>
+                      ))}
+                    </ul>
+
+                    <button
+                      type="button"
+                      className={`tr-select-btn${isSelected ? ' is-selected' : ''}`}
+                      onClick={() => togglePackage(pkg.id)}
+                      aria-pressed={isSelected}
+                    >
+                      {isSelected ? 'Seleccionado ✓' : 'Seleccionar paquete'}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        );
+      case 'extras':
+        return (
+          <section id="extras" className="tr-section tr-extras">
+            <div className="tr-section-header">
+              <p className="tr-eyebrow">02 / EXTRAS & DERECHOS DE USO</p>
+              <h2>
+                Potencia tu
+                <br />
+                <em>campaña.</em>
+              </h2>
+              <p className="tr-section-desc">
+                Complementa cualquier paquete individual o plan mensual según tus objetivos de pauta.
+              </p>
+            </div>
+
+            <div className="tr-extras-grid">
+              {data.extras.map((extra) => {
+                const isSelected = selectedExtraIds.includes(extra.id);
+                return (
+                  <button
+                    type="button"
+                    key={extra.id}
+                    className={`tr-extra-card${isSelected ? ' is-selected' : ''}`}
+                    onClick={() => toggleExtra(extra.id)}
+                    aria-pressed={isSelected}
+                  >
+                    <div className="tr-extra-head">
+                      <h3>{extra.name}</h3>
+                      <strong>+{formatMxn(extra.priceMxn)}</strong>
+                    </div>
+                    <p>{extra.description}</p>
+                    <span className="tr-extra-status">
+                      {isSelected ? 'Incluido en cotización ✓' : '+ Agregar a cotización'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      case 'monthlyPlans':
+        return (
+          <section id="planes-mensuales" className="tr-section tr-monthly">
+            <div className="tr-section-header">
+              <p className="tr-eyebrow">03 / PLANES MENSUALES UGC</p>
+              <h2>
+                Constancia que
+                <br />
+                <em>genera resultados.</em>
+              </h2>
+              <p className="tr-section-desc">
+                Planes recomendados para marcas que buscan presencia continua, pruebas creativas
+                constantes y mejor costo por pieza.
+              </p>
+            </div>
+
+            <div className="tr-monthly-grid">
+              {data.monthlyPlans.map((plan) => {
+                const isSelected = selectedPackageId === plan.id;
+                return (
+                  <article
+                    key={plan.id}
+                    className={`tr-card tr-monthly-card${plan.featured ? ' is-hero-plan' : ''}${
+                      isSelected ? ' is-selected' : ''
+                    }`}
+                  >
+                    <div className="tr-card-top">
+                      {plan.badge && <span className="tr-badge">{plan.badge}</span>}
+                      <h3>{plan.name}</h3>
+                      <p className="tr-card-sub">{plan.subtitle}</p>
+                    </div>
+
+                    <div className="tr-price-block">
+                      <strong className="tr-price">
+                        {formatMxn(plan.priceMxn)}
+                        <span> / mes</span>
+                      </strong>
+                      {plan.unitPriceLabel && (
+                        <p className="tr-unit-price">{plan.unitPriceLabel}</p>
+                      )}
+                      {plan.savingsLabel && (
+                        <p className="tr-savings">{plan.savingsLabel}</p>
+                      )}
+                    </div>
+
+                    <ul className="tr-list">
+                      {plan.deliverables.map((item) => (
+                        <li key={item}>
+                          <span aria-hidden="true">✓</span> {item}
+                        </li>
+                      ))}
+                    </ul>
+
+                    {plan.footnote && <p className="tr-plan-note">{plan.footnote}</p>}
+
+                    <button
+                      type="button"
+                      className={`tr-select-btn${isSelected ? ' is-selected' : ''}`}
+                      onClick={() => togglePackage(plan.id)}
+                      aria-pressed={isSelected}
+                    >
+                      {isSelected ? 'Plan seleccionado ✓' : 'Seleccionar plan'}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        );
+      case 'clientMessages':
+        return (
+          <section className="tr-section tr-feedback">
+            <div className="tr-section-header tr-center">
+              <p className="tr-eyebrow">04 / LO QUE DICEN DE MI TRABAJO</p>
+              <h2>
+                Resultados que
+                <br />
+                <em>se sienten.</em>
+              </h2>
+            </div>
+
+            <div className="tr-messages-grid">
+              {data.clientMessages.map((msg) => (
+                <blockquote key={msg.id} className="tr-message-card">
+                  <span className="tr-message-tag">{msg.tag}</span>
+                  <p>“{msg.text}”</p>
+                </blockquote>
+              ))}
+            </div>
+          </section>
+        );
+      case 'cta':
+        return (
+          <section id="cotizar" className="tr-section tr-cta">
+            <div className="tr-cta-box">
+              <p className="tr-eyebrow">{data.cta.eyebrow}</p>
+              <h2>
+                {data.cta.titleLine1}
+                <br />
+                <em>{data.cta.titleEmphasis}</em>
+              </h2>
+              <p className="tr-cta-desc">{data.cta.description}</p>
+
+              <div className="tr-cta-actions">
+                <a href={mailtoHref} className="tr-btn-solid tr-btn-lg">
+                  Enviar solicitud por correo ↗
+                </a>
+                <button
+                  type="button"
+                  className="tr-btn-outline tr-btn-lg"
+                  onClick={handleCopyQuote}
+                >
+                  {copied ? 'Resumen copiado ✓' : 'Copiar resumen de cotización'}
+                </button>
+                <Link href="/" className="tr-nav-link">
+                  Explorar portafolio completo ↗
+                </Link>
+              </div>
+
+              <ul className="tr-notes">
+                {data.cta.notes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        );
+    }
+  }
+
   return (
     <div className="tr-page">
       {/* Top private bar */}
@@ -181,260 +453,11 @@ export default function TarifarioClient() {
           </div>
         </section>
 
-        {/* About */}
-        <section className="tr-section tr-about">
-          <div className="tr-about-photo">
-            <img
-              src="/images/daniela-lifestyle.webp"
-              alt="Daniela Morales en sesión editorial"
-              width="450"
-              height="798"
-              loading="lazy"
-            />
-          </div>
-          <div className="tr-about-copy">
-            <p className="tr-eyebrow">{data.about.eyebrow}</p>
-            <h2>
-              {data.about.titleLine1}
-              <br />
-              <em>{data.about.titleEmphasis}</em>
-            </h2>
-            {data.about.paragraphs.map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-            <p className="tr-personal-note">“{data.about.personalNote}”</p>
-          </div>
-        </section>
-
-        {/* Individual Videos & Packages */}
-        <section id="paquetes" className="tr-section tr-packages">
-          <div className="tr-section-header">
-            <p className="tr-eyebrow">01 / VIDEOS INDIVIDUALES Y PAQUETES</p>
-            <h2>
-              Producción UGC
-              <br />
-              <em>a tu medida.</em>
-            </h2>
-            <p className="tr-section-desc">
-              Haz clic en cualquier paquete para armar tu cotización estimada al instante.
-            </p>
-          </div>
-
-          <div className="tr-package-grid">
-            {data.packages.map((pkg) => {
-              const isSelected = selectedPackageId === pkg.id;
-              return (
-                <article
-                  key={pkg.id}
-                  className={`tr-card${pkg.featured ? ' is-featured' : ''}${
-                    isSelected ? ' is-selected' : ''
-                  }`}
-                >
-                  <div className="tr-card-top">
-                    {pkg.badge ? (
-                      <span className="tr-badge">{pkg.badge}</span>
-                    ) : (
-                      <span className="tr-badge tr-badge-soft">Individual</span>
-                    )}
-                    <h3>{pkg.name}</h3>
-                    <p className="tr-card-sub">{pkg.subtitle}</p>
-                  </div>
-
-                  <div className="tr-price-block">
-                    <div className="tr-price-row">
-                      <strong className="tr-price">{formatMxn(pkg.priceMxn)}</strong>
-                      {pkg.originalPriceMxn && (
-                        <span className="tr-price-old">
-                          {formatMxn(pkg.originalPriceMxn)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <ul className="tr-list">
-                    {pkg.deliverables.map((item) => (
-                      <li key={item}>
-                        <span aria-hidden="true">✓</span> {item}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <button
-                    type="button"
-                    className={`tr-select-btn${isSelected ? ' is-selected' : ''}`}
-                    onClick={() => togglePackage(pkg.id)}
-                    aria-pressed={isSelected}
-                  >
-                    {isSelected ? 'Seleccionado ✓' : 'Seleccionar paquete'}
-                  </button>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Extras */}
-        <section id="extras" className="tr-section tr-extras">
-          <div className="tr-section-header">
-            <p className="tr-eyebrow">02 / EXTRAS & DERECHOS DE USO</p>
-            <h2>
-              Potencia tu
-              <br />
-              <em>campaña.</em>
-            </h2>
-            <p className="tr-section-desc">
-              Complementa cualquier paquete individual o plan mensual según tus objetivos de pauta.
-            </p>
-          </div>
-
-          <div className="tr-extras-grid">
-            {data.extras.map((extra) => {
-              const isSelected = selectedExtraIds.includes(extra.id);
-              return (
-                <button
-                  type="button"
-                  key={extra.id}
-                  className={`tr-extra-card${isSelected ? ' is-selected' : ''}`}
-                  onClick={() => toggleExtra(extra.id)}
-                  aria-pressed={isSelected}
-                >
-                  <div className="tr-extra-head">
-                    <h3>{extra.name}</h3>
-                    <strong>+{formatMxn(extra.priceMxn)}</strong>
-                  </div>
-                  <p>{extra.description}</p>
-                  <span className="tr-extra-status">
-                    {isSelected ? 'Incluido en cotización ✓' : '+ Agregar a cotización'}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Monthly Plans */}
-        <section id="planes-mensuales" className="tr-section tr-monthly">
-          <div className="tr-section-header">
-            <p className="tr-eyebrow">03 / PLANES MENSUALES UGC</p>
-            <h2>
-              Constancia que
-              <br />
-              <em>genera resultados.</em>
-            </h2>
-            <p className="tr-section-desc">
-              Planes recomendados para marcas que buscan presencia continua, pruebas creativas
-              constantes y mejor costo por pieza.
-            </p>
-          </div>
-
-          <div className="tr-monthly-grid">
-            {data.monthlyPlans.map((plan) => {
-              const isSelected = selectedPackageId === plan.id;
-              return (
-                <article
-                  key={plan.id}
-                  className={`tr-card tr-monthly-card${plan.featured ? ' is-hero-plan' : ''}${
-                    isSelected ? ' is-selected' : ''
-                  }`}
-                >
-                  <div className="tr-card-top">
-                    {plan.badge && <span className="tr-badge">{plan.badge}</span>}
-                    <h3>{plan.name}</h3>
-                    <p className="tr-card-sub">{plan.subtitle}</p>
-                  </div>
-
-                  <div className="tr-price-block">
-                    <strong className="tr-price">
-                      {formatMxn(plan.priceMxn)}
-                      <span> / mes</span>
-                    </strong>
-                    {plan.unitPriceLabel && (
-                      <p className="tr-unit-price">{plan.unitPriceLabel}</p>
-                    )}
-                    {plan.savingsLabel && (
-                      <p className="tr-savings">{plan.savingsLabel}</p>
-                    )}
-                  </div>
-
-                  <ul className="tr-list">
-                    {plan.deliverables.map((item) => (
-                      <li key={item}>
-                        <span aria-hidden="true">✓</span> {item}
-                      </li>
-                    ))}
-                  </ul>
-
-                  {plan.footnote && <p className="tr-plan-note">{plan.footnote}</p>}
-
-                  <button
-                    type="button"
-                    className={`tr-select-btn${isSelected ? ' is-selected' : ''}`}
-                    onClick={() => togglePackage(plan.id)}
-                    aria-pressed={isSelected}
-                  >
-                    {isSelected ? 'Plan seleccionado ✓' : 'Seleccionar plan'}
-                  </button>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Client Feedback */}
-        <section className="tr-section tr-feedback">
-          <div className="tr-section-header tr-center">
-            <p className="tr-eyebrow">04 / LO QUE DICEN DE MI TRABAJO</p>
-            <h2>
-              Resultados que
-              <br />
-              <em>se sienten.</em>
-            </h2>
-          </div>
-
-          <div className="tr-messages-grid">
-            {data.clientMessages.map((msg) => (
-              <blockquote key={msg.id} className="tr-message-card">
-                <span className="tr-message-tag">{msg.tag}</span>
-                <p>“{msg.text}”</p>
-              </blockquote>
-            ))}
-          </div>
-        </section>
-
-        {/* Final CTA */}
-        <section id="cotizar" className="tr-section tr-cta">
-          <div className="tr-cta-box">
-            <p className="tr-eyebrow">{data.cta.eyebrow}</p>
-            <h2>
-              {data.cta.titleLine1}
-              <br />
-              <em>{data.cta.titleEmphasis}</em>
-            </h2>
-            <p className="tr-cta-desc">{data.cta.description}</p>
-
-            <div className="tr-cta-actions">
-              <a href={mailtoHref} className="tr-btn-solid tr-btn-lg">
-                Enviar solicitud por correo ↗
-              </a>
-              <button
-                type="button"
-                className="tr-btn-outline tr-btn-lg"
-                onClick={handleCopyQuote}
-              >
-                {copied ? 'Resumen copiado ✓' : 'Copiar resumen de cotización'}
-              </button>
-              <Link href="/" className="tr-nav-link">
-                Explorar portafolio completo ↗
-              </Link>
-            </div>
-
-            <ul className="tr-notes">
-              {data.cta.notes.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        {orderedSections
+          .filter((s) => s.visible)
+          .map((s) => (
+            <Fragment key={s.id}>{renderTarifarioSection(s.id)}</Fragment>
+          ))}
       </main>
 
       {/* Sticky Interactive Quote Bar */}

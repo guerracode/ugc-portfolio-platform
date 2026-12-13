@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_SITE_CONFIG } from '@ugc/shared';
 import { useSite } from './site-provider';
+import { SocialIcon } from './social-icon';
 import './hero.css';
 
 export default function Hero() {
@@ -210,7 +211,8 @@ export default function Hero() {
 
         <div className="dm-socials">
           {contact.socials.map((s) => (
-            <a key={s.label} href={s.url} target="_blank" rel="noopener noreferrer">
+            <a key={s.label} href={s.url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <SocialIcon name={s.icon} size={13} />
               {s.label} <span aria-hidden="true">↗</span>
             </a>
           ))}

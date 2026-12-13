@@ -134,9 +134,10 @@ export default function Portfolio({ section = 'all' }: { section?: PortfolioBloc
   const filteredVideos =
     category === 'all' ? videos : videos.filter((i) => i.categorySlug === category);
 
-  const brands = config.brandsSection.items.length
-    ? config.brandsSection.items
-    : data.brands;
+  const brands: { name: string; logoUrl?: string | undefined }[] =
+    config.brandsSection.items.length
+      ? config.brandsSection.items
+      : data.brands;
   const services = config.servicesSection.items.length
     ? config.servicesSection.items
     : data.services;
@@ -239,11 +240,23 @@ export default function Portfolio({ section = 'all' }: { section?: PortfolioBloc
           <p className="eyebrow" data-reveal>
             {config.brandsSection.eyebrow}
           </p>
-          <ul data-reveal>
-            {brands.map((b, i) => (
-              <li key={`${b.name}-${i}`}>{b.name}</li>
-            ))}
-          </ul>
+          <div className="brands-marquee" data-reveal>
+            <ul className="brands-track">
+              {[...brands, ...brands].map((b, i) => (
+                <li key={`${b.name}-${i}`} className="brand-item">
+                  {b.logoUrl && (
+                    <img
+                      src={b.logoUrl}
+                      alt={`Logo de ${b.name}`}
+                      className="brand-logo"
+                      loading="lazy"
+                    />
+                  )}
+                  <span>{b.name}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
       )}
 

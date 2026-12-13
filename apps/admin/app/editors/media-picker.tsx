@@ -20,7 +20,9 @@ export function MediaPicker({
   disabled?: boolean | undefined;
   onChange: (mediaId: string | null) => void;
 }) {
-  const options = media.filter((m) => m.state === 'ready' && m.kind === kind);
+  const options = media.filter(
+    (m) => m.state === 'ready' && m.kind === kind && m.purpose !== 'thumbnail'
+  );
   const selected = options.find((m) => m.id === value);
 
   return (

@@ -8,6 +8,7 @@ import FeaturedPhotos from './featured-photos';
 import Portfolio from './portfolio';
 import Motion from './motion';
 import ScrollGuide from './scroll-guide';
+import { SocialIcon } from './social-icon';
 import { useSite } from './site-provider';
 
 export default function Page() {
@@ -179,7 +180,10 @@ export default function Page() {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <span>{s.label}</span>
+                    <span className="social-label-row">
+                      <SocialIcon name={s.icon} size={15} />
+                      {s.label}
+                    </span>
                     <em>{s.handle}</em>
                   </a>
                 ))}

@@ -4,7 +4,7 @@ import { Icon, type IconName } from './icons';
 import { MediaPreview } from './media-preview';
 import { ProjectEditor } from './project-editor';
 import { sendPartWithRecovery,completeWithRecovery,DEFAULT_SITE_CONFIG,type UploadAcknowledgement,type SiteConfig } from '@ugc/shared';
-import { fileSize, newSlug, statusLabels, type Overview, type Project, type Category, type Notice } from './cms-types';
+import { fileSize, newSlug, statusLabels, type Overview, type Project, type Category, type Media, type Notice } from './cms-types';
 import { DesignEditor } from './editors/design-editor';
 import { PortfolioBuilder } from './editors/portfolio-builder';
 import { TarifarioEditor } from './editors/tarifario-editor';
@@ -49,10 +49,150 @@ function UploadDialog({ busy, progress, notice, onClose, onUpload }: { busy: boo
     </div><footer className="dialog-footer"><button className="button secondary" type="button" disabled={busy} onClick={onClose}>Cancelar</button><button className="button primary" disabled={busy || !file}><Icon name="upload" size={17}/>{busy ? 'Subiendo…' : 'Guardar en mis archivos'}</button></footer></form>
   </dialog>;
 }
+function EditMediaDialog({
+  media,
+  api,
+  busy,
+  progress,
+  notice,
+  onClose,
+  onRename,
+  onReplace,
+}: {
+  media: Media;
+  api: string;
+  busy: boolean;
+  progress: number;
+  notice: Notice;
+  onClose: () => void;
+  onRename: (id: string, filename: string, alt: string) => Promise<boolean>;
+  onReplace: (oldId: string, file: File, alt: string) => Promise<boolean>;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [filename, setFilename] = useState(media.filename || '');
+  const [alt, setAlt] = useState(media.alt || '');
+  const [replacement, setReplacement] = useState<File | null>(null);
+
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (replacement) {
+      if (await onReplace(media.id, replacement, alt)) onClose();
+      return;
+    }
+    if (filename.trim() && (await onRename(media.id, filename.trim(), alt))) {
+      onClose();
+    }
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      className="editor-dialog upload-dialog"
+      aria-labelledby="edit-media-title"
+      onCancel={(e) => {
+        if (busy) e.preventDefault();
+        else onClose();
+      }}
+    >
+      <div className="dialog-header">
+        <div>
+          <span className="eyebrow">BIBLIOTECA DE ARCHIVOS</span>
+          <h2 id="edit-media-title">Editar archivo</h2>
+        </div>
+        <button
+          className="icon-button"
+          type="button"
+          disabled={busy}
+          onClick={onClose}
+          aria-label="Cerrar edición"
+        >
+          <Icon name="close" />
+        </button>
+      </div>
+      <form onSubmit={submit}>
+        <div className="dialog-body">
+          {notice?.tone === 'error' && (
+            <p className="notice error" role="alert">
+              {notice.text}
+            </p>
+          )}
+          <div className="cover-preview" style={{ width: '100%', height: 180 }}>
+            <MediaPreview media={media} api={api} controls />
+          </div>
+          <label>
+            Nombre del archivo
+            <input
+              value={filename}
+              disabled={busy || !!replacement}
+              onChange={(e) => setFilename(e.target.value)}
+              required={!replacement}
+              maxLength={180}
+            />
+          </label>
+          <label>
+            Descripción (texto alternativo)
+            <input
+              value={alt}
+              disabled={busy}
+              onChange={(e) => setAlt(e.target.value)}
+              placeholder="Ej. Reel de skincare con luz natural"
+              maxLength={500}
+            />
+          </label>
+          <label className="dropzone compact">
+            <Icon name={replacement ? 'check' : 'upload'} size={22} />
+            <strong>
+              {replacement
+                ? `Se reemplazará por: ${replacement.name}`
+                : 'Opcional: reemplazar este archivo por uno nuevo'}
+            </strong>
+            <span>Haz clic para subir una versión nueva ({media.kind === 'video' ? 'MP4 / WebM' : 'JPG / PNG / WebP'})</span>
+            <input
+              type="file"
+              disabled={busy}
+              accept={
+                media.kind === 'video'
+                  ? 'video/mp4,video/webm'
+                  : 'image/jpeg,image/png,image/webp'
+              }
+              onChange={(e) => setReplacement(e.target.files?.[0] ?? null)}
+            />
+          </label>
+          {busy && (
+            <div className="upload-progress" role="status">
+              <progress aria-label="Avance" max={100} value={progress} />
+              <span>{progress === 100 ? 'Guardando…' : `Subiendo… ${progress}%`}</span>
+            </div>
+          )}
+        </div>
+        <footer className="dialog-footer">
+          <button
+            className="button secondary"
+            type="button"
+            disabled={busy}
+            onClick={onClose}
+          >
+            Cancelar
+          </button>
+          <button className="button primary" disabled={busy}>
+            <Icon name="check" size={17} />
+            {busy ? 'Guardando…' : replacement ? 'Reemplazar archivo' : 'Guardar cambios'}
+          </button>
+        </footer>
+      </form>
+    </dialog>
+  );
+}
+
 export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired: () => void; onBusy: (busy: boolean) => void }) {
   const [data, setData] = useState<Overview | null>(null), [view, setView] = useState<View>('home');
   const [notice, setNotice] = useState<Notice>(null), [busy, setBusy] = useState(false), [progress, setProgress] = useState(0);
-  const [editor, setEditor] = useState<{ project: Project | null; mediaId: string } | null>(null), [showUpload, setShowUpload] = useState(false);
+  const [editor, setEditor] = useState<{ project: Project | null; mediaId: string; kindFilter?: 'video' | 'image' | undefined } | null>(null), [showUpload, setShowUpload] = useState(false);
+  const [editingMedia, setEditingMedia] = useState<Media | null>(null);
   const [mediaFilter, setMediaFilter] = useState('all');
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG), [siteDirty, setSiteDirty] = useState(false);
   const operationLock = useRef(false);
@@ -94,7 +234,7 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
     finally { operationLock.current = false; setBusy(false); onBusy(false); }
   }
   function navigate(next: View) { if (!busy) { setView(next); setNotice(null); } }
-  function newProject(mediaId = '') { setNotice(null); setEditor({ project: null, mediaId }); }
+  function newProject(mediaId = '', kindFilter?: 'video' | 'image') { setNotice(null); setEditor({ project: null, mediaId, kindFilter }); }
   async function uploadFile(file: File, alt: string, cover = false) {
     const types: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', mp4: 'video/mp4', webm: 'video/webm' };
     const extension = file.name.split('.').pop()?.toLowerCase() ?? '', mime = file.type || types[extension] || '';
@@ -128,7 +268,7 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
   async function saveInlineCategory(name: string, visible: boolean, existing?: Category) {
     const result = await operation(
       () =>
-        request(existing ? `/categories/${existing.id}` : '/categories', {
+        request<{ id: string }>(existing ? `/categories/${existing.id}` : '/categories', {
           slug: existing?.slug ?? newSlug(name),
           name: name.trim(),
           status: visible ? 'published' : 'draft',
@@ -136,7 +276,16 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
         }),
       'Etiqueta guardada.'
     );
-    return result !== undefined;
+    return result?.id;
+  }
+  async function renameMedia(id: string, filename: string, alt: string) {
+    return (await operation(() => request(`/media/${id}`, { filename, alt }), 'Archivo actualizado.')) !== undefined;
+  }
+  async function replaceMedia(oldId: string, file: File, alt: string) {
+    const uploadedId = await uploadFile(file, alt, false);
+    if (!uploadedId) return false;
+    await operation(() => request(`/media/${oldId}/delete`, {}), 'Archivo reemplazado.');
+    return true;
   }
   function saveProfile(e: FormEvent<HTMLFormElement>) { e.preventDefault(); const f = new FormData(e.currentTarget); void operation(() => request('/profile', { displayName: f.get('displayName'), headline: f.get('headline'), bio: f.get('bio'), status: f.has('visible') ? 'published' : 'draft' }), 'Tu perfil está actualizado.'); }
   function updateSiteConfig(next: SiteConfig) { setSiteConfig(next); setSiteDirty(true); }
@@ -174,18 +323,18 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
           writable={writable}
           busy={busy}
           onChange={updateSiteConfig}
-          onNewProject={() => newProject()}
-          onEditProject={(p) => { setNotice(null); setEditor({ project: p, mediaId: p.mediaId ?? '' }); }}
+          onNewProject={(kind) => newProject('', kind)}
+          onEditProject={(p, kind) => { setNotice(null); setEditor({ project: p, mediaId: p.mediaId ?? '', kindFilter: kind }); }}
           onToggleProject={(p) => void togglePublication(p)}
           onDeleteProject={(p) => remove(`/projects/${p.id}/delete`, '¿Eliminar este proyecto? Tus fotos y vídeos seguirán en la biblioteca.')}
-          onSaveCategory={saveInlineCategory}
+          onSaveCategory={async (name, visible, existing) => (await saveInlineCategory(name, visible, existing)) !== undefined}
           onDeleteCategory={(c) => remove(`/categories/${c.id}/delete`, '¿Eliminar esta etiqueta? Tus proyectos no se eliminarán.')}
         />
       )}
       {view === 'media' && <>
-        <div className="library-note"><Icon name="file"/><p><strong>Archivo no es lo mismo que proyecto.</strong> Aquí guardas tus fotos y vídeos. Para mostrarlos en tu página, úsalos dentro de un proyecto y publícalo.</p></div>
-        <div className="filter-bar" aria-label="Filtrar archivos">{[['all', 'Todos'], ['video', 'Vídeos'], ['image', 'Fotos y portadas']].map(([v, label]) => <button key={v} className={mediaFilter === v ? 'filter active' : 'filter'} aria-pressed={mediaFilter === v} onClick={() => setMediaFilter(v!)}>{label}</button>)}<span>{fileSize(data.storage.used)} utilizados</span></div>
-        {data.media.length ? <div className="library-grid">{data.media.filter(m => mediaFilter === 'all' || m.kind === mediaFilter).map(m => <article key={m.id} className="library-card"><div className="library-preview"><MediaPreview media={m} api={api} controls/><span className="media-kind"><Icon name={m.kind === 'video' ? 'video' : 'media'} size={13}/>{m.kind === 'video' ? 'Vídeo' : 'Imagen'}</span></div><div className="library-card-body"><h3 className="truncate" title={m.filename}>{m.filename || 'Archivo anterior'}</h3><p>{fileSize(m.size)} <span>·</span> {m.state === 'ready' ? 'Listo para usar' : m.state === 'legacy' ? 'Archivo anterior' : 'Carga pendiente de limpiar'}</p>{writable && <div className="card-actions">{m.state === 'ready' && <button className="text-button" disabled={busy} onClick={() => newProject(m.id)}>Usar en un proyecto<Icon name="arrow" size={14}/></button>}{m.state !== 'legacy' && <button className="icon-button danger" disabled={busy} onClick={() => remove(`/media/${m.id}/delete`, '¿Eliminar este archivo? También se quitará de los proyectos que lo usan.')} aria-label={`Eliminar ${m.filename}`}><Icon name="trash" size={16}/></button>}</div>}</div></article>)}</div> : <div className="empty-state"><span className="empty-icon"><Icon name="upload" size={29}/></span><h2>Trae tus ideas a este espacio.</h2><p>Sube una foto de producto, un vídeo UGC o una imagen de portada. Tus archivos se guardan de forma privada.</p>{writable && <button className="button primary" onClick={() => { setNotice(null); setShowUpload(true); }}><Icon name="upload" size={17}/>Subir mi primer archivo</button>}<small>Vídeos hasta 100 MB · Imágenes hasta 15 MB</small></div>}
+        <div className="library-note"><Icon name="file"/><p><strong>Tu biblioteca de archivos.</strong> Aquí subes, renombras o reemplazas tus fotos y vídeos. Para colocarlos en tu portafolio, elígelos directamente desde cada sección en «Mi Portafolio».</p></div>
+        <div className="filter-bar" aria-label="Filtrar archivos">{[['all', 'Todos'], ['video', 'Vídeos'], ['image', 'Fotos']].map(([v, label]) => <button key={v} className={mediaFilter === v ? 'filter active' : 'filter'} aria-pressed={mediaFilter === v} onClick={() => setMediaFilter(v!)}>{label}</button>)}<span>{fileSize(data.storage.used)} utilizados</span></div>
+        {data.media.filter(m => m.purpose !== 'thumbnail').length ? <div className="library-grid">{data.media.filter(m => m.purpose !== 'thumbnail' && (mediaFilter === 'all' || m.kind === mediaFilter)).map(m => <article key={m.id} className="library-card"><div className="library-preview"><MediaPreview media={m} api={api} controls/><span className="media-kind"><Icon name={m.kind === 'video' ? 'video' : 'media'} size={13}/>{m.kind === 'video' ? 'Vídeo' : 'Imagen'}</span></div><div className="library-card-body"><h3 className="truncate" title={m.filename}>{m.filename || 'Archivo anterior'}</h3><p>{fileSize(m.size)} <span>·</span> {m.state === 'ready' ? 'Listo para usar' : m.state === 'legacy' ? 'Archivo anterior' : 'Carga pendiente de limpiar'}</p>{writable && <div className="card-actions">{m.state === 'ready' && <button className="text-button" disabled={busy} onClick={() => { setNotice(null); setEditingMedia(m); }}><Icon name="edit" size={14}/>Editar / Cambiar</button>}{m.state !== 'legacy' && <button className="icon-button danger" disabled={busy} onClick={() => remove(`/media/${m.id}/delete`, '¿Eliminar este archivo? También se quitará de las secciones que lo usan.')} aria-label={`Eliminar ${m.filename}`}><Icon name="trash" size={16}/></button>}</div>}</div></article>)}</div> : <div className="empty-state"><span className="empty-icon"><Icon name="upload" size={29}/></span><h2>Trae tus ideas a este espacio.</h2><p>Sube una foto de producto, un vídeo UGC o un logo de marca. Tus archivos se guardan de forma privada.</p>{writable && <button className="button primary" onClick={() => { setNotice(null); setShowUpload(true); }}><Icon name="upload" size={17}/>Subir mi primer archivo</button>}<small>Vídeos hasta 100 MB · Imágenes hasta 15 MB</small></div>}
         {writable && data.media.some(m => !['ready', 'legacy'].includes(m.state)) && <div className="cleanup-note"><p>¿Alguna carga no terminó? Puedes recuperar el espacio de las cargas fallidas o caducadas.</p><button className="button secondary" disabled={busy} onClick={() => void operation(async () => { const r = await request<{ failed: number }>('/cleanup', {}); if (r.failed) throw new Error('Algunas cargas siguen pendientes. Inténtalo de nuevo en unos minutos.'); return r; }, 'Cargas revisadas. Las que siguen activas pueden necesitar unos minutos.')} >Limpiar cargas pendientes</button></div>}
       </>}
       {view === 'design' && <DesignEditor theme={siteConfig.theme} disabled={!writable || busy} onChange={(theme) => updateSiteConfig({ ...siteConfig, theme })} />}
@@ -193,7 +342,8 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
       {view === 'profile' && <section className="surface profile-surface"><div className="profile-intro"><span className="profile-avatar">{data.storage.displayName.slice(0, 1).toUpperCase()}</span><h2>{data.storage.displayName}</h2><span className={`badge ${data.storage.status === 'published' ? 'published' : 'draft'}`}>{data.storage.status === 'published' ? 'Portafolio visible' : 'Portafolio oculto'}</span><p>Tu presentación aparece al inicio de tu página.</p></div>{data.role === 'owner' ? <form onSubmit={saveProfile} className="profile-form"><label>Tu nombre público<input name="displayName" defaultValue={data.storage.displayName} required maxLength={120}/></label><label>Una frase que te represente<input name="headline" defaultValue={data.storage.headline} placeholder="Creo contenido que se siente real." maxLength={300}/></label><label>Un poco sobre ti<textarea name="bio" defaultValue={data.storage.bio} rows={5} placeholder="Tu estilo, tus intereses y lo que hace único tu contenido." maxLength={5000}/></label><label className="visibility-switch"><input type="checkbox" name="visible" defaultChecked={data.storage.status === 'published'}/><span><strong>Mostrar mi portafolio en internet</strong><small>Solo se mostrarán los proyectos que hayas publicado. Tus borradores siguen siendo privados.</small></span></label><div className="form-actions"><button className="button primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar mi perfil'}<Icon name="check" size={17}/></button></div></form> : <div><p>{data.storage.headline}</p><p>{data.storage.bio}</p><p className="notice info">Solo la titular del portafolio puede editar esta presentación y activar su página.</p></div>}</section>}
     </>}
     <footer className="workspace-footer"><span>Hecho para darle espacio a tu creatividad.</span><span>UGC Studio <Icon name="spark" size={12}/></span></footer></main>
-    {editor && data && <ProjectEditor project={editor.project} initialMediaId={editor.mediaId} data={data} api={api} busy={busy} notice={notice} progress={progress} onClose={() => { setEditor(null); setView('portfolio'); }} onSave={saveProject} onUpload={uploadFile}/>}
+    {editor && data && <ProjectEditor project={editor.project} initialMediaId={editor.mediaId} kindFilter={editor.kindFilter} data={data} api={api} busy={busy} notice={notice} progress={progress} onClose={() => { setEditor(null); setView('portfolio'); }} onSave={saveProject} onUpload={uploadFile} onCreateCategory={(name) => saveInlineCategory(name, true)}/>}
+    {editingMedia && <EditMediaDialog media={editingMedia} api={api} busy={busy} progress={progress} notice={notice} onClose={() => setEditingMedia(null)} onRename={renameMedia} onReplace={replaceMedia}/>}
     {showUpload && <UploadDialog busy={busy} progress={progress} notice={notice} onClose={() => setShowUpload(false)} onUpload={uploadFile}/>}
   </div>;
 }

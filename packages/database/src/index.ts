@@ -103,6 +103,13 @@ export async function getPublicPortfolio(db: D1Database, slug: string, origin='h
                 })),
               }
             : undefined,
+          brandsSection: {
+            ...cfg.brandsSection,
+            items: cfg.brandsSection.items.map((brand) => ({
+              ...brand,
+              logoUrl: mediaUrl(brand.logoMediaId, brand.logoUrl),
+            })),
+          },
         };
       }
     } catch {

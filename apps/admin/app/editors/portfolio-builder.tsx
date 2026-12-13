@@ -6,6 +6,7 @@ import {
   normalizeSectionOrder,
   type PortfolioSectionId,
   type SiteConfig,
+  type SocialIconId,
 } from '@ugc/shared';
 import { Icon } from '../icons';
 import { MediaPreview } from '../media-preview';
@@ -51,8 +52,8 @@ export function PortfolioBuilder({
   writable: boolean;
   busy: boolean;
   onChange: (next: SiteConfig) => void;
-  onNewProject: () => void;
-  onEditProject: (project: Project) => void;
+  onNewProject: (kind: 'video' | 'image') => void;
+  onEditProject: (project: Project, kind: 'video' | 'image') => void;
   onToggleProject: (project: Project) => void;
   onDeleteProject: (project: Project) => void;
   onSaveCategory: (name: string, visible: boolean, existing?: Category) => Promise<boolean>;
@@ -104,7 +105,7 @@ export function PortfolioBuilder({
     if (ok) setNewCatName('');
   }
 
-  function renderProjectList(projects: Project[], kindLabel: string) {
+  function renderProjectList(projects: Project[], kindLabel: string, kind: 'video' | 'image') {
     return (
       <div className="builder-projects-box">
         <div className="section-heading">
@@ -117,7 +118,7 @@ export function PortfolioBuilder({
               type="button"
               className="button primary"
               disabled={busy}
-              onClick={onNewProject}
+              onClick={() => onNewProject(kind)}
             >
               <Icon name="plus" size={16} />
               Agregar a {kindLabel}
@@ -151,7 +152,7 @@ export function PortfolioBuilder({
                         type="button"
                         disabled={busy}
                         className="text-button"
-                        onClick={() => onEditProject(p)}
+                        onClick={() => onEditProject(p, kind)}
                       >
                         <Icon name="edit" size={14} /> Editar
                       </button>
@@ -1162,7 +1163,7 @@ export function PortfolioBuilder({
                 }
               />
             </label>
-            {renderProjectList(videoProjects, 'Videos UGC')}
+            {renderProjectList(videoProjects, 'Videos UGC', 'video')}
           </section>
         )}
 
@@ -1237,14 +1238,38 @@ export function PortfolioBuilder({
                 }
               />
             </label>
-            {renderProjectList(photoProjects, 'Fotografía UGC')}
+            {renderProjectList(photoProjects, 'Fotografía UGC', 'image')}
           </section>
         )}
 
         {selected === 'brands' && (
           <section className="surface cms-form-grid">
-            <span className="eyebrow">EDITANDO MARCAS</span>
-            <h2>Marcas colaboradoras</h2>
+            <div className="section-heading">
+              <div>
+                <span className="eyebrow">EDITANDO MARCAS</span>
+                <h2>Marcas colaboradoras (Carrusel)</h2>
+                <p>Agrega el nombre y opcionalmente el logo de cada marca; se muestran en un carrusel animado.</p>
+              </div>
+              <button
+                type="button"
+                className="button secondary"
+                disabled={disabled || config.brandsSection.items.length >= 20}
+                onClick={() =>
+                  onChange({
+                    ...config,
+                    brandsSection: {
+                      ...config.brandsSection,
+                      items: [
+                        ...config.brandsSection.items,
+                        { name: 'Nueva marca', logoMediaId: null },
+                      ],
+                    },
+                  })
+                }
+              >
+                + Añadir marca
+              </button>
+            </div>
             <label>
               Encabezado
               <input
@@ -1258,28 +1283,62 @@ export function PortfolioBuilder({
                 }
               />
             </label>
-            <label>
-              Lista de marcas (una por línea)
-              <textarea
-                disabled={disabled}
-                rows={6}
-                value={config.brandsSection.items.map((b) => b.name).join('\n')}
-                onChange={(e) =>
-                  onChange({
-                    ...config,
-                    brandsSection: {
-                      ...config.brandsSection,
-                      items: e.target.value
-                        .split('\n')
-                        .map((v) => v.trim())
-                        .filter(Boolean)
-                        .slice(0, 20)
-                        .map((name) => ({ name })),
-                    },
-                  })
-                }
-              />
-            </label>
+            {config.brandsSection.items.map((brand, idx) => (
+              <div key={idx} className="repeater-card">
+                <div className="repeater-head">
+                  <strong>Marca #{idx + 1} · {brand.name || 'Sin nombre'}</strong>
+                  <button
+                    type="button"
+                    className="text-button"
+                    disabled={disabled}
+                    onClick={() =>
+                      onChange({
+                        ...config,
+                        brandsSection: {
+                          ...config.brandsSection,
+                          items: config.brandsSection.items.filter((_, i) => i !== idx),
+                        },
+                      })
+                    }
+                  >
+                    Eliminar
+                  </button>
+                </div>
+                <div className="two-col">
+                  <label>
+                    Nombre de la marca
+                    <input
+                      disabled={disabled}
+                      value={brand.name}
+                      onChange={(e) => {
+                        const items = [...config.brandsSection.items];
+                        items[idx] = { ...brand, name: e.target.value };
+                        onChange({
+                          ...config,
+                          brandsSection: { ...config.brandsSection, items },
+                        });
+                      }}
+                    />
+                  </label>
+                  <MediaPicker
+                    label="Logo de la marca (opcional)"
+                    kind="image"
+                    value={brand.logoMediaId}
+                    media={data.media}
+                    api={api}
+                    disabled={disabled}
+                    onChange={(logoMediaId) => {
+                      const items = [...config.brandsSection.items];
+                      items[idx] = { ...brand, logoMediaId };
+                      onChange({
+                        ...config,
+                        brandsSection: { ...config.brandsSection, items },
+                      });
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
           </section>
         )}
 
@@ -1829,7 +1888,7 @@ export function PortfolioBuilder({
                       ...config.contact,
                       socials: [
                         ...config.contact.socials,
-                        { label: 'Instagram', handle: '@usuario', url: 'https://instagram.com' },
+                        { label: 'Instagram', handle: '@usuario', url: 'https://instagram.com', icon: 'instagram' },
                       ],
                     },
                   })
@@ -1840,9 +1899,30 @@ export function PortfolioBuilder({
             </div>
             {config.contact.socials.map((s, idx) => (
               <div key={idx} className="repeater-card">
-                <div className="three-col">
+                <div className="two-col">
                   <label>
-                    Red
+                    Icono de la red
+                    <select
+                      disabled={disabled}
+                      value={s.icon ?? 'instagram'}
+                      onChange={(e) => {
+                        const socials = [...config.contact.socials];
+                        socials[idx] = { ...s, icon: e.target.value as SocialIconId };
+                        onChange({ ...config, contact: { ...config.contact, socials } });
+                      }}
+                    >
+                      <option value="instagram">Instagram</option>
+                      <option value="tiktok">TikTok</option>
+                      <option value="pinterest">Pinterest</option>
+                      <option value="youtube">YouTube</option>
+                      <option value="linkedin">LinkedIn</option>
+                      <option value="whatsapp">WhatsApp</option>
+                      <option value="x">X / Twitter</option>
+                      <option value="web">Sitio web / Enlace</option>
+                    </select>
+                  </label>
+                  <label>
+                    Nombre visible
                     <input
                       disabled={disabled}
                       value={s.label}

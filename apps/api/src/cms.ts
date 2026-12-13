@@ -121,6 +121,12 @@ cms.post('/categories/:id/delete',async c=>{
   ]);
   return c.json({ok:!!results[1]?.meta.changes},results[1]?.meta.changes?200:404);
 });
+cms.post('/media/:id',async c=>{
+  const parsed=z.object({filename:z.string().trim().min(1).max(180).regex(/^[^/\\\x00-\x1f]+$/),alt:z.string().max(500)}).strict().safeParse(await c.req.json().catch(()=>null));
+  if(!parsed.success) return c.json({error:'Invalid media metadata'},400);
+  const res=await c.env.DB.prepare("UPDATE media SET file_name=?, alt=? WHERE id=? AND tenant_id=? AND upload_state IN ('ready','legacy')").bind(parsed.data.filename,parsed.data.alt,c.req.param('id'),c.get('tenant').id).run();
+  return c.json({ok:!!res.meta.changes},res.meta.changes?200:404);
+});
 
 const extensions:Record<string,string[]>={'image/jpeg':['jpg','jpeg'],'image/png':['png'],'image/webp':['webp'],'video/mp4':['mp4'],'video/webm':['webm']};
 function plausibleSignature(bytes:Uint8Array,mime:string){

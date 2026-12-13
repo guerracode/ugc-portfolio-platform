@@ -227,6 +227,35 @@ export const siteTestimonialsSchema = z.object({
     .max(12),
 });
 
+export const socialIconIds = [
+  'instagram',
+  'tiktok',
+  'pinterest',
+  'youtube',
+  'linkedin',
+  'whatsapp',
+  'x',
+  'web',
+] as const;
+
+export type SocialIconId = (typeof socialIconIds)[number];
+
+export const tarifarioSectionIds = [
+  'about',
+  'packages',
+  'extras',
+  'monthlyPlans',
+  'clientMessages',
+  'cta',
+] as const;
+
+export type TarifarioSectionId = (typeof tarifarioSectionIds)[number];
+
+export const tarifarioSectionLayoutItemSchema = z.object({
+  id: z.enum(tarifarioSectionIds),
+  visible: z.boolean().default(true),
+});
+
 export const siteContactSchema = z.object({
   eyebrow: shortText,
   titleLine1: shortText,
@@ -241,6 +270,7 @@ export const siteContactSchema = z.object({
         label: shortText,
         handle: shortText,
         url: safeUrl,
+        icon: z.enum(socialIconIds).optional(),
       })
     )
     .max(8),
@@ -263,6 +293,7 @@ export const siteRatePackageSchema = z.object({
 
 export const siteTarifarioSchema = z.object({
   enabled: z.boolean().default(true),
+  sectionOrder: z.array(tarifarioSectionLayoutItemSchema).max(10).optional(),
   year: z.string().max(16),
   eyebrow: shortText,
   creatorName: shortText,
@@ -320,7 +351,15 @@ export const siteConfigSchema = z.object({
   photographySection: siteSectionHeaderSchema,
   brandsSection: z.object({
     eyebrow: shortText,
-    items: z.array(z.object({ name: shortText })).max(20),
+    items: z
+      .array(
+        z.object({
+          name: shortText,
+          logoMediaId: mediaId,
+          logoUrl: safeUrl.optional(),
+        })
+      )
+      .max(20),
   }),
   servicesSection: siteSectionHeaderSchema.extend({
     items: z.array(z.object({ title: shortText, description: longText })).max(10),
@@ -336,6 +375,36 @@ export type SiteConfig = z.infer<typeof siteConfigSchema>;
 export type SiteTheme = z.infer<typeof siteThemeSchema>;
 export type SiteTarifario = z.infer<typeof siteTarifarioSchema>;
 export type SectionLayoutItem = z.infer<typeof sectionLayoutItemSchema>;
+export type TarifarioSectionLayoutItem = z.infer<typeof tarifarioSectionLayoutItemSchema>;
+
+export const DEFAULT_TARIFARIO_SECTION_ORDER: TarifarioSectionLayoutItem[] = [
+  { id: 'about', visible: true },
+  { id: 'packages', visible: true },
+  { id: 'extras', visible: true },
+  { id: 'monthlyPlans', visible: true },
+  { id: 'clientMessages', visible: true },
+  { id: 'cta', visible: true },
+];
+
+export function normalizeTarifarioSectionOrder(
+  order?: TarifarioSectionLayoutItem[] | null
+): TarifarioSectionLayoutItem[] {
+  const seen = new Set<TarifarioSectionId>();
+  const result: TarifarioSectionLayoutItem[] = [];
+  for (const item of order ?? []) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      result.push(item);
+    }
+  }
+  for (const def of DEFAULT_TARIFARIO_SECTION_ORDER) {
+    if (!seen.has(def.id)) {
+      seen.add(def.id);
+      result.push(def);
+    }
+  }
+  return result;
+}
 
 export const DEFAULT_SECTION_ORDER: SectionLayoutItem[] = [
   { id: 'ticker', visible: true },
@@ -393,6 +462,9 @@ export function collectSiteConfigMediaIds(config: SiteConfig): string[] {
   }
   for (const photo of config.featuredPhotos?.items ?? []) {
     add(photo.imageMediaId);
+  }
+  for (const brand of config.brandsSection.items) {
+    add(brand.logoMediaId);
   }
   return Array.from(ids);
 }
@@ -711,9 +783,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     availability: 'Agenda abierta · Colaboraciones y paquetes mensuales',
     location: 'Guadalajara, México · Envíos a todo el país',
     socials: [
-      { label: 'Instagram', handle: '@danielamorales.ugc', url: 'https://instagram.com' },
-      { label: 'TikTok', handle: '@danielamorales.ugc', url: 'https://tiktok.com' },
-      { label: 'Pinterest', handle: 'danielamorales', url: 'https://pinterest.com' },
+      { label: 'Instagram', handle: '@danielamorales.ugc', url: 'https://instagram.com', icon: 'instagram' },
+      { label: 'TikTok', handle: '@danielamorales.ugc', url: 'https://tiktok.com', icon: 'tiktok' },
+      { label: 'Pinterest', handle: 'danielamorales', url: 'https://pinterest.com', icon: 'pinterest' },
     ],
   },
   tarifario: {

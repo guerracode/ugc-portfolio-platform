@@ -57,9 +57,9 @@
 			},
 			"vars": {
 				"AUTH_ENV": "production",
-				"AUTH_BASE_URL": "https://ugc-studio.<tu-subdominio>.workers.dev",
-				"ADMIN_ORIGIN": "https://ugc-studio.<tu-subdominio>.workers.dev",
-				"PUBLIC_ORIGINS": "https://ugc-daniela.<tu-subdominio>.workers.dev",
+				"AUTH_BASE_URL": "https://ugc-studio.jlcguerra.workers.dev",
+				"ADMIN_ORIGIN": "https://ugc-studio.jlcguerra.workers.dev",
+				"PUBLIC_ORIGINS": "https://ugc-daniela.jlcguerra.workers.dev",
 				"MAX_VIDEO_BYTES": "100000000",
 				"MAX_IMAGE_BYTES": "15000000"
 			},
@@ -68,13 +68,15 @@
 					"binding": "DB",
 					"database_name": "ugc-platform",
 					"database_id": "f25771b4-32f0-4ca1-8850-7c0ba55ab685",
-					"migrations_dir": "../../packages/database/migrations"
+					"migrations_dir": "../../packages/database/migrations",
+					"remote": true
 				}
 			],
 			"r2_buckets": [
 				{
 					"binding": "MEDIA",
-					"bucket_name": "ugc-media"
+					"bucket_name": "ugc-media",
+					"remote": true
 				}
 			]
 		}

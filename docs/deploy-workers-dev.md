@@ -79,15 +79,15 @@ pnpm --filter @ugc/api exec wrangler secret put AUTH_SECRET --env production
 Reemplaza `TU-SUBDOMINIO` por el tuyo:
 
 ```powershell
-$env:NEXT_PUBLIC_API_URL = ""
+$env:NEXT_PUBLIC_API_URL = "https://ugc-studio.TU-SUBDOMINIO.workers.dev"
 $env:NEXT_PUBLIC_PORTFOLIO_BASE_URL = "https://ugc-daniela.TU-SUBDOMINIO.workers.dev"
 pnpm --filter @ugc/admin build
 Remove-Item Env:NEXT_PUBLIC_API_URL, Env:NEXT_PUBLIC_PORTFOLIO_BASE_URL
 
-pnpm --filter @ugc/api deploy
+pnpm --filter @ugc/api run deploy
 ```
 
-> `NEXT_PUBLIC_API_URL=""` hace que el Dashboard use rutas relativas `/api/...` en el mismo Worker `ugc-studio`, manteniendo las cookies de sesión en el mismo origen.
+> Al compilar con `NEXT_PUBLIC_API_URL="https://ugc-studio.TU-SUBDOMINIO.workers.dev"`, el Dashboard apunta exactamente al mismo origen que el Worker `ugc-studio`, manteniendo las cookies `SameSite=Lax` nativas y sobreescribiendo `.env.local`.
 
 ---
 
@@ -101,7 +101,7 @@ $env:NEXT_PUBLIC_PORTFOLIO_SLUG = "daniela-morales"
 pnpm --filter @ugc/portfolio-daniela build
 Remove-Item Env:NEXT_PUBLIC_API_URL, Env:NEXT_PUBLIC_PORTFOLIO_SLUG
 
-pnpm --filter @ugc/portfolio-daniela deploy
+pnpm --filter @ugc/portfolio-daniela run deploy
 ```
 
 ---

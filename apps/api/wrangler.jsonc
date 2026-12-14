@@ -1,24 +1,82 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "ugc-api",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-11-16",
-  "compatibility_flags": ["nodejs_compat"],
-  "workers_dev": false,
-  "vars": {
-    "PUBLIC_ORIGINS": "http://localhost:3000,http://localhost:3002",
-    "AUTH_ENV": "local",
-    "AUTH_BASE_URL": "http://localhost:8787",
-    "ADMIN_ORIGIN": "http://localhost:3001",
-    "MAX_VIDEO_BYTES": "100000000",
-    "MAX_IMAGE_BYTES": "15000000"
-  },
-  "d1_databases": [{
-    "binding": "DB",
-    "database_name": "ugc-platform",
-    "database_id": "REPLACE_WITH_REAL_D1_ID",
-    "migrations_dir": "../../packages/database/migrations",
-    "remote": false
-  }],
-  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "replace-with-real-r2-bucket", "remote": false }]
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "ugc-api",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-11-16",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"workers_dev": false,
+	"observability": {
+		"enabled": true,
+		"traces": {
+			"enabled": true
+		}
+	},
+	"vars": {
+		"PUBLIC_ORIGINS": "http://localhost:3000,http://localhost:3002",
+		"AUTH_ENV": "local",
+		"AUTH_BASE_URL": "http://localhost:8787",
+		"ADMIN_ORIGIN": "http://localhost:3001",
+		"MAX_VIDEO_BYTES": "100000000",
+		"MAX_IMAGE_BYTES": "15000000"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "ugc-platform",
+			"database_id": "f25771b4-32f0-4ca1-8850-7c0ba55ab685",
+			"migrations_dir": "../../packages/database/migrations"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "ugc-media"
+		}
+	],
+	// Opción 1 (workers.dev): API + Dashboard en el mismo Worker para cookies SameSite=Lax nativas.
+	// Reemplaza <tu-subdominio> por tu subdominio real de workers.dev (lo ves con `pnpm --filter @ugc/api exec wrangler whoami`).
+	"env": {
+		"production": {
+			"name": "ugc-studio",
+			"workers_dev": true,
+			"observability": {
+				"enabled": true,
+				"traces": {
+					"enabled": true
+				}
+			},
+			"assets": {
+				"directory": "../admin/out",
+				"not_found_handling": "single-page-application",
+				"run_worker_first": [
+					"/api/*",
+					"/health"
+				]
+			},
+			"vars": {
+				"AUTH_ENV": "production",
+				"AUTH_BASE_URL": "https://ugc-studio.<tu-subdominio>.workers.dev",
+				"ADMIN_ORIGIN": "https://ugc-studio.<tu-subdominio>.workers.dev",
+				"PUBLIC_ORIGINS": "https://ugc-daniela.<tu-subdominio>.workers.dev",
+				"MAX_VIDEO_BYTES": "100000000",
+				"MAX_IMAGE_BYTES": "15000000"
+			},
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "ugc-platform",
+					"database_id": "f25771b4-32f0-4ca1-8850-7c0ba55ab685",
+					"migrations_dir": "../../packages/database/migrations"
+				}
+			],
+			"r2_buckets": [
+				{
+					"binding": "MEDIA",
+					"bucket_name": "ugc-media"
+				}
+			]
+		}
+	}
 }

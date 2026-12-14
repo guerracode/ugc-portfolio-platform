@@ -15,8 +15,10 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "db:migrate": "wrangler d1 migrations apply DB --local",
+    "db:migrate:prod": "wrangler d1 migrations apply DB --env production --remote",
     "db:seed": "wrangler d1 execute DB --local --file ../../packages/database/seeds/demo.sql",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy --env production",
+    "deploy:dry-run": "wrangler deploy --env production --dry-run"
   },
   "dependencies": {
     "@ugc/database": "workspace:*",

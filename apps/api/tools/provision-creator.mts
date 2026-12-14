@@ -18,14 +18,28 @@ function readArg(flag: string): string | undefined {
 const purgeDemos = process.argv.includes('--purge-demos');
 const rotate = process.argv.includes('--rotate');
 const publish = process.argv.includes('--publish');
+const remote = process.argv.includes('--remote');
 const email = readArg('--email')?.trim().toLowerCase();
 const name = readArg('--name')?.trim();
 const slugRaw = readArg('--slug')?.trim().toLowerCase();
 
-const proxy = await getPlatformProxy<AuthBindings>({ configPath: 'wrangler.jsonc' });
+const proxy = await getPlatformProxy<AuthBindings>(
+  remote
+    ? { configPath: 'wrangler.jsonc', environment: 'production', remoteBindings: true }
+    : { configPath: 'wrangler.jsonc' }
+);
 try {
-  const env = proxy.env;
-  if (env.AUTH_ENV !== 'local' || env.AUTH_BASE_URL !== 'http://localhost:8787') {
+  const env: AuthBindings = remote && process.env.AUTH_SECRET
+    ? { ...proxy.env, AUTH_SECRET: process.env.AUTH_SECRET }
+    : proxy.env;
+  if (remote) {
+    if (env.AUTH_ENV !== 'production' || !env.AUTH_BASE_URL || env.AUTH_BASE_URL.includes('<tu-subdominio>')) {
+      throw new Error('Configure env.production.vars.AUTH_BASE_URL with your real workers.dev or custom domain first.');
+    }
+    if (!env.AUTH_SECRET || env.AUTH_SECRET.length < 32) {
+      throw new Error('Set AUTH_SECRET (>= 32 chars) in your shell environment before running with --remote.');
+    }
+  } else if (env.AUTH_ENV !== 'local' || env.AUTH_BASE_URL !== 'http://localhost:8787') {
     throw new Error('Local configuration required');
   }
 
@@ -151,11 +165,11 @@ try {
     await env.DB.batch(stmts);
 
     console.log('');
-    console.log('Creator account provisioned (local only; shown once):');
+    console.log(`Creator account provisioned (${remote ? 'REMOTE production D1' : 'local only'}; shown once):`);
     console.log(`  Email:     ${email}`);
     console.log(`  Password:  ${password}`);
     console.log(`  Tenant:    ${slug} (${publish ? 'published' : 'draft'})`);
-    console.log(`  Dashboard: http://localhost:3001`);
+    console.log(`  Dashboard: ${remote ? env.ADMIN_ORIGIN : 'http://localhost:3001'}`);
   }
 } finally {
   await proxy.dispose();

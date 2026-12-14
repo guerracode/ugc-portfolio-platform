@@ -46,9 +46,10 @@ function UploadDialog({ busy, progress, notice, onClose, onUpload }: { busy: boo
     <form onSubmit={submit}><div className="dialog-body"><p className="muted">Una foto, un vídeo de producto, una colaboración… Subir un archivo no lo publica: solo lo guarda para ti.</p>
       {notice?.tone === 'error' && <p className="notice error" role="alert">{notice.text}</p>}
       <label className="dropzone" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!busy) setFile(e.dataTransfer.files[0] ?? null); }}>
-        <span className="upload-symbol"><Icon name={file ? 'check' : 'upload'} size={27}/></span><strong>{file ? file.name : 'Arrastra tu archivo aquí'}</strong><span>{file ? `${fileSize(file.size)} · Haz clic si quieres cambiarlo` : 'o haz clic para elegir una foto o un vídeo'}</span><small>MP4 / WebM hasta 100 MB · JPG / PNG / WebP hasta 15 MB</small>
+        <span className="upload-symbol"><Icon name={file ? 'check' : 'upload'} size={27}/></span><strong>{file ? file.name : 'Arrastra tu archivo aquí'}</strong><span>{file ? `${fileSize(file.size)} · Haz clic si quieres cambiarlo` : 'o haz clic para elegir una foto o un vídeo'}</span><small>MP4 / WebM hasta 300 MB · JPG / PNG / WebP hasta 15 MB</small>
         <input type="file" aria-label="Elegir archivo" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" disabled={busy} onChange={e => setFile(e.target.files?.[0] ?? null)}/>
-      </label><label>¿Qué se ve en el archivo? <span className="optional">opcional</span><input value={alt} onChange={e => setAlt(e.target.value)} placeholder="Ej. Una crema hidratante sobre una mesa" maxLength={500}/><small>Esta descripción ayuda a quienes usan lectores de pantalla.</small></label>
+      </label>
+      <p className="notice info"><strong>Tip de rendimiento:</strong> optimiza o comprime tus vídeos antes de subirlos (MP4 en 1080p suele pesar entre 10 y 40 MB) para que tu portafolio cargue rápido en celulares.</p><label>¿Qué se ve en el archivo? <span className="optional">opcional</span><input value={alt} onChange={e => setAlt(e.target.value)} placeholder="Ej. Una crema hidratante sobre una mesa" maxLength={500}/><small>Esta descripción ayuda a quienes usan lectores de pantalla.</small></label>
       {busy && <div className="upload-progress" role="status"><progress aria-label="Avance de la carga" max={100} value={progress}/><span>{progress === 100 ? 'Preparando tu archivo…' : `Subiendo… ${progress}%`}</span></div>}
     </div><footer className="dialog-footer"><button className="button secondary" type="button" disabled={busy} onClick={onClose}>Cancelar</button><button className="button primary" disabled={busy || !file}><Icon name="upload" size={17}/>{busy ? 'Subiendo…' : 'Guardar en mis archivos'}</button></footer></form>
   </dialog>;
@@ -154,7 +155,7 @@ function EditMediaDialog({
                 ? `Se reemplazará por: ${replacement.name}`
                 : 'Opcional: reemplazar este archivo por uno nuevo'}
             </strong>
-            <span>Haz clic para subir una versión nueva ({media.kind === 'video' ? 'MP4 / WebM' : 'JPG / PNG / WebP'})</span>
+            <span>Haz clic para subir una versión nueva ({media.kind === 'video' ? 'MP4 / WebM hasta 300 MB' : 'JPG / PNG / WebP hasta 15 MB'})</span>
             <input
               type="file"
               disabled={busy}
@@ -166,6 +167,11 @@ function EditMediaDialog({
               onChange={(e) => setReplacement(e.target.files?.[0] ?? null)}
             />
           </label>
+          {media.kind === 'video' && (
+            <p className="notice info">
+              <strong>Tip:</strong> optimiza o comprime tus vídeos antes de subirlos (MP4 en 1080p) para que tu portafolio cargue rápido.
+            </p>
+          )}
           {busy && (
             <div className="upload-progress" role="status">
               <progress aria-label="Avance" max={100} value={progress} />
@@ -248,7 +254,7 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
     const extension = file.name.split('.').pop()?.toLowerCase() ?? '', mime = file.type || types[extension] || '';
     const problem = !types[extension] || mime !== types[extension] ? 'Este formato no es compatible. Usa MP4, WebM, JPG, PNG o WebP.'
       : cover && !mime.startsWith('image/') ? 'Para la portada necesitas una imagen, no un vídeo.'
-      : file.size > (mime.startsWith('video/') ? 100000000 : 15000000) ? 'El archivo es demasiado grande. Vídeos: hasta 100 MB. Imágenes: hasta 15 MB.'
+      : file.size > (mime.startsWith('video/') ? 300000000 : 15000000) ? 'El archivo es demasiado grande. Vídeos: hasta 300 MB (te recomendamos optimizarlos antes de subirlos). Imágenes: hasta 15 MB.'
       : !file.size ? 'El archivo está vacío. Elige otro.' : data && file.size > data.storage.quota - data.storage.used ? 'No tienes suficiente espacio. Elimina archivos que ya no uses o limpia las cargas pendientes.' : '';
     if (problem) { setNotice({ tone: 'error', text: problem }); return undefined; }
     return operation(async () => {

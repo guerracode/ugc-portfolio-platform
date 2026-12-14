@@ -235,7 +235,7 @@ export function ProjectEditor({
                 <span>Arrástralo aquí o haz clic para elegirlo</span>
                 <small>
                   {kindFilter === 'video'
-                    ? 'MP4 o WebM (hasta 100 MB)'
+                    ? 'MP4 o WebM (hasta 300 MB)'
                     : kindFilter === 'image'
                       ? 'JPG, PNG o WebP (hasta 15 MB)'
                       : 'MP4, WebM, JPG, PNG o WebP'}
@@ -251,6 +251,11 @@ export function ProjectEditor({
                   }}
                 />
               </label>
+              {kindFilter !== 'image' && (
+                <p className="notice info">
+                  <strong>Tip:</strong> optimiza o comprime tus vídeos antes de subirlos (MP4 en 1080p suele pesar entre 10 y 40 MB) para que carguen rápido en celulares.
+                </p>
+              )}
               {mainAssets.length > 0 && (
                 <>
                   <div className="section-label">

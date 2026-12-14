@@ -12,7 +12,7 @@ export const categoryInputSchema = z.object({slug, name:z.string().trim().min(1)
 export const uploadInputSchema = z.object({
   filename: z.string().min(1).max(180).regex(/^[^/\\\x00-\x1f]+$/),
   mime: z.enum(['image/jpeg','image/png','image/webp','video/mp4','video/webm']),
-  size: z.number().int().positive().max(100000000), alt: z.string().max(500),
+  size: z.number().int().positive().max(300000000), alt: z.string().max(500),
   purpose: z.enum(['asset','thumbnail']),
 }).strict();
 export const contactSubmissionSchema = z.object({

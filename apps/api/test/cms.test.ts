@@ -76,7 +76,7 @@ describe('CMS with real D1 and R2', {timeout:20000},()=>{
     const actual=createHash('sha256'),reader=response.body!.getReader();let received=0;
     while(true){const chunk=await reader.read();if(chunk.done)break;actual.update(chunk.value);received+=chunk.value.byteLength;}
     expect(received).toBe(size);expect(actual.digest('hex')).toBe(expected.digest('hex'));
-    expect((await request('/uploads',{...input,filename:'too-large.mp4',mime:'video/mp4',size:100000001})).status).toBe(400);
+    expect((await request('/uploads',{...input,filename:'too-large.mp4',mime:'video/mp4',size:300000001})).status).toBe(400);
   },120000);
   it('keeps shared media public until the last published reference is removed',async()=>{
     const id=await upload();const first=await request('/projects',{...project(id),slug:'first',status:'published'}),second=await request('/projects',{...project(id),slug:'second',status:'published'});
@@ -203,7 +203,7 @@ describe('CMS with real D1 and R2', {timeout:20000},()=>{
     const bytes=await db.prepare("SELECT SUM(byte_size) AS bytes FROM media WHERE tenant_id='owner'").first<{bytes:number}>();expect(bytes?.bytes).toBe(png.length);
   });
   it.each([
-    {...input,filename:'x.svg',mime:'image/svg+xml'}, {...input,filename:'x.exe'}, {...input,size:0}, {...input,size:100000001},
+    {...input,filename:'x.svg',mime:'image/svg+xml'}, {...input,filename:'x.exe'}, {...input,size:0}, {...input,size:300000001},
     {...input,filename:'../image.png'}, {...input,mime:'video/mp4',filename:'x.mp4',purpose:'thumbnail'},
   ])('rejects invalid file metadata %#',async metadata=>{expect((await request('/uploads',metadata)).status).toBe(400);});
   it('checks magic bytes, actual size, maximum chunk size and configured limits',async()=>{

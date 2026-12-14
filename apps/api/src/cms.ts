@@ -189,8 +189,8 @@ cms.post('/uploads',async c=>{
   const input=uploadInputSchema.safeParse(await c.req.json().catch(()=>null));
   if(!input.success) return c.json({error:'Invalid file metadata'},400);
   const d=input.data,video=d.mime.startsWith('video/');
-  const limit=Number(video?(c.env.MAX_VIDEO_BYTES??100000000):(c.env.MAX_IMAGE_BYTES??15000000));
-  if(!Number.isSafeInteger(limit)||limit<1||limit>100000000) return c.json({error:'Invalid server limits'},503);
+  const limit=Number(video?(c.env.MAX_VIDEO_BYTES??300000000):(c.env.MAX_IMAGE_BYTES??15000000));
+  if(!Number.isSafeInteger(limit)||limit<1||limit>300000000) return c.json({error:'Invalid server limits'},503);
   if(d.size>limit || (d.purpose==='thumbnail'&&video)||!extensions[d.mime]?.includes(d.filename.split('.').pop()!.toLowerCase())) return c.json({error:'Unsupported file or size'},400);
   const id=crypto.randomUUID(),t=c.get('tenant').id,key=`originals/${crypto.randomUUID()}/${crypto.randomUUID()}`,now=Date.now();
   await c.env.DB.prepare(`INSERT INTO media(id,tenant_id,object_key,alt,kind,byte_size,mime_type,file_name,purpose,upload_state,upload_session_id,expires_at,lease_until)

@@ -96,6 +96,20 @@ export function MessagesInbox({
                   <div>
                     <div className="inbox-sender">
                       <strong>{msg.name}</strong>
+                      {msg.source === 'tarifario' ? (
+                        <span
+                          className="badge"
+                          style={{
+                            background: 'rgba(168, 117, 128, 0.16)',
+                            color: '#6b3d4a',
+                            border: '1px solid rgba(168, 117, 128, 0.35)',
+                          }}
+                        >
+                          Desde Tarifario
+                        </span>
+                      ) : (
+                        <span className="badge neutral">Portafolio</span>
+                      )}
                       {msg.brand && <span className="badge neutral">{msg.brand}</span>}
                       <span
                         className={`badge ${

@@ -8,14 +8,28 @@ interface Challenge {
   token: string;
 }
 
-export default function ContactForm() {
+interface ContactFormProps {
+  source?: 'portfolio' | 'tarifario';
+  prefillService?: string;
+  prefillBudget?: string;
+  prefillMessage?: string;
+  selectionSummary?: string;
+}
+
+export default function ContactForm({
+  source = 'portfolio',
+  prefillService,
+  prefillBudget,
+  prefillMessage,
+  selectionSummary,
+}: ContactFormProps = {}) {
   const { config, activeSlug } = useSite();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [brand, setBrand] = useState('');
-  const [service, setService] = useState('');
-  const [budget, setBudget] = useState('');
-  const [message, setMessage] = useState('');
+  const [service, setService] = useState(prefillService ?? '');
+  const [budget, setBudget] = useState(prefillBudget ?? '');
+  const [message, setMessage] = useState(prefillMessage ?? '');
   const [website, setWebsite] = useState(''); // Honeypot
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [challengeAnswer, setChallengeAnswer] = useState('');
@@ -47,6 +61,18 @@ export default function ContactForm() {
     void loadChallenge();
   }, [loadChallenge]);
 
+  useEffect(() => {
+    if (prefillService !== undefined) setService(prefillService);
+  }, [prefillService]);
+
+  useEffect(() => {
+    if (prefillBudget !== undefined) setBudget(prefillBudget);
+  }, [prefillBudget]);
+
+  useEffect(() => {
+    if (prefillMessage !== undefined) setMessage(prefillMessage);
+  }, [prefillMessage]);
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError('');
@@ -67,6 +93,7 @@ export default function ContactForm() {
           service,
           budget,
           message,
+          source,
           website,
           startedAt,
           challengeToken: challenge.token,
@@ -119,6 +146,25 @@ export default function ContactForm() {
 
   return (
     <form className="contact-form-card" onSubmit={handleSubmit}>
+      {selectionSummary && (
+        <div
+          style={{
+            marginBottom: 18,
+            padding: '12px 16px',
+            borderRadius: 12,
+            background: 'rgba(168, 117, 128, 0.1)',
+            border: '1px solid rgba(168, 117, 128, 0.28)',
+            textAlign: 'left',
+            fontSize: 13,
+            color: 'var(--plum)',
+          }}
+        >
+          <strong style={{ display: 'block', fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: 4 }}>
+            Selección del tarifario incluida:
+          </strong>
+          <span>{selectionSummary}</span>
+        </div>
+      )}
       <div className="contact-form-grid">
         <label>
           Tu nombre *
@@ -162,6 +208,12 @@ export default function ContactForm() {
             onChange={(e) => setService(e.target.value)}
           >
             <option value="">Selecciona una opción</option>
+            {prefillService &&
+              !config.servicesSection.items.some((s) => s.title === prefillService) &&
+              prefillService !== 'Plan mensual UGC' &&
+              prefillService !== 'Campaña personalizada' && (
+                <option value={prefillService}>{prefillService}</option>
+              )}
             {config.servicesSection.items.map((s) => (
               <option key={s.title} value={s.title}>
                 {s.title}

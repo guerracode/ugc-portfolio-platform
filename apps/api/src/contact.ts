@@ -217,8 +217,8 @@ contactApp.post('/:slug', async (c) => {
   // Save verified lead to tenant's private inbox.
   const id = crypto.randomUUID();
   await c.env.DB.prepare(
-    `INSERT INTO contact_messages(id, tenant_id, name, email, brand, service, budget, message, status)
-     VALUES(?, ?, ?, ?, ?, ?, ?, ?, 'unread')`
+    `INSERT INTO contact_messages(id, tenant_id, name, email, brand, service, budget, message, source, status)
+     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, 'unread')`
   )
     .bind(
       id,
@@ -228,7 +228,8 @@ contactApp.post('/:slug', async (c) => {
       data.brand,
       data.service,
       data.budget,
-      data.message
+      data.message,
+      data.source
     )
     .run();
 

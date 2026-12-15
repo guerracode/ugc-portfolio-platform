@@ -26,7 +26,7 @@ beforeAll(async()=>{
   mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("ok")}}',compatibilityDate:'2026-07-01',d1Databases:['DB'],r2Buckets:['MEDIA']});
   db=await mf.getD1Database('DB') as unknown as D1Database;bucket=await mf.getR2Bucket('MEDIA') as unknown as R2Bucket;
   env={DB:db,MEDIA:bucket,PUBLIC_ORIGINS:'http://localhost:3000',AUTH_ENV:'local',AUTH_BASE_URL:base,ADMIN_ORIGIN:origin,AUTH_SECRET:randomBytes(48).toString('hex')};
-  for(const file of ['0001_initial.sql','0002_auth.sql','0003_cms.sql','0004_maintenance.sql','0005_site_config.sql','0006_item_metrics.sql','0007_contact_messages.sql'])await sql(await readFile(new NodeURL(`../../../packages/database/migrations/${file}`,import.meta.url),'utf8'));
+  for(const file of ['0001_initial.sql','0002_auth.sql','0003_cms.sql','0004_maintenance.sql','0005_site_config.sql','0006_item_metrics.sql','0007_contact_messages.sql','0008_contact_source.sql'])await sql(await readFile(new NodeURL(`../../../packages/database/migrations/${file}`,import.meta.url),'utf8'));
   for(const role of ['owner','editor','viewer','other']){
     const auth=createAuth(env),password=randomBytes(24).toString('hex'),email=`cms-${role}@example.invalid`;
     const identity=await auth.api.signUpEmail({body:{email,name:role,password}});

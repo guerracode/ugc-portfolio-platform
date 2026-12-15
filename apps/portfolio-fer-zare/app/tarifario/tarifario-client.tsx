@@ -8,6 +8,7 @@ import {
   type TarifarioSectionId,
 } from '@ugc/shared';
 import { useSite } from '../site-provider';
+import ContactForm from '../contact-form';
 import './tarifario.css';
 
 type RatePackage = SiteTarifario['packages'][number];
@@ -28,6 +29,7 @@ export default function TarifarioClient() {
   const [selectedPackageId, setSelectedPackageId] = useState<string | null>(null);
   const [selectedExtraIds, setSelectedExtraIds] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
+  const [showChannelModal, setShowChannelModal] = useState(false);
 
   const selectedPackage: RatePackage | null =
     allPackages.find((p) => p.id === selectedPackageId) ?? null;
@@ -82,13 +84,45 @@ export default function TarifarioClient() {
     }
   };
 
+  const hasSelection = Boolean(selectedPackage || selectedExtras.length > 0);
+  const quoteBody = hasSelection
+    ? buildQuoteText()
+    : `Hola ${data.creatorName}, revisé tu tarifario ${data.year} y me gustaría cotizar una colaboración para nuestra marca.`;
+
   const mailtoHref = `mailto:${data.cta.email}?subject=${encodeURIComponent(
     `Cotización UGC ${data.year}${selectedPackage ? ` — ${selectedPackage.name}` : ''}`
-  )}&body=${encodeURIComponent(
-    selectedPackage || selectedExtras.length > 0
-      ? buildQuoteText()
-      : `Hola ${data.creatorName}, revisé tu tarifario ${data.year} y me gustaría cotizar una colaboración para nuestra marca.`
-  )}`;
+  )}&body=${encodeURIComponent(quoteBody)}`;
+
+  const whatsappDigits = (data.cta.whatsapp ?? '').replace(/[^\d]/g, '');
+  const whatsappHref = whatsappDigits
+    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(quoteBody)}`
+    : '';
+
+  const selectionSummary = hasSelection
+    ? [
+        selectedPackage ? `${selectedPackage.name} (${formatMxn(selectedPackage.priceMxn)})` : null,
+        selectedExtras.length > 0
+          ? `Extras: ${selectedExtras.map((e) => e.name).join(', ')}`
+          : null,
+        `Total estimado: ${formatMxn(totalMxn)}`,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+
+  const prefillService = selectedPackage
+    ? selectedPackage.name
+    : selectedExtras.length > 0
+      ? 'Extras UGC'
+      : undefined;
+  const prefillBudget = totalMxn > 0 ? formatMxn(totalMxn) : undefined;
+  const prefillMessage = hasSelection ? buildQuoteText() : undefined;
+
+  const openDirectForm = () => {
+    setShowChannelModal(false);
+    const target = document.getElementById('cotizar-form') ?? document.getElementById('cotizar');
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   if (!data.enabled) {
     return (
@@ -352,10 +386,30 @@ export default function TarifarioClient() {
               </h2>
               <p className="tr-cta-desc">{data.cta.description}</p>
 
+              <div id="cotizar-form" className="tr-cta-form">
+                <ContactForm
+                  source="tarifario"
+                  {...(prefillService ? { prefillService } : {})}
+                  {...(prefillBudget ? { prefillBudget } : {})}
+                  {...(prefillMessage ? { prefillMessage } : {})}
+                  {...(selectionSummary ? { selectionSummary } : {})}
+                />
+              </div>
+
               <div className="tr-cta-actions">
-                <a href={mailtoHref} className="tr-btn-solid tr-btn-lg">
-                  Enviar solicitud por correo ↗
+                <a href={mailtoHref} className="tr-btn-outline tr-btn-lg">
+                  Enviar por correo ↗
                 </a>
+                {whatsappHref && (
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tr-btn-outline tr-btn-lg"
+                  >
+                    Solicitar por WhatsApp ↗
+                  </a>
+                )}
                 <button
                   type="button"
                   className="tr-btn-outline tr-btn-lg"
@@ -384,8 +438,8 @@ export default function TarifarioClient() {
       {/* Top private bar */}
       <header className="tr-nav">
         <div className="tr-nav-left">
-          <Link href={portfolioHome} className="tr-mark" aria-label="Ir al portafolio de Daniela Morales">
-            DM<span>.</span>
+          <Link href={portfolioHome} className="tr-mark" aria-label={`Ir al portafolio de ${data.creatorName}`}>
+            {config.hero.brandMark}<span>.</span>
           </Link>
           <span className="tr-private-badge">{data.eyebrow}</span>
         </div>
@@ -495,9 +549,13 @@ export default function TarifarioClient() {
               >
                 {copied ? 'Copiado ✓' : 'Copiar'}
               </button>
-              <a href={mailtoHref} className="tr-btn-solid">
+              <button
+                type="button"
+                className="tr-btn-solid"
+                onClick={() => setShowChannelModal(true)}
+              >
                 Solicitar ↗
-              </a>
+              </button>
               <button
                 type="button"
                 className="tr-quote-clear"
@@ -512,6 +570,71 @@ export default function TarifarioClient() {
             </div>
           </div>
         </aside>
+      )}
+
+      {/* Channel Chooser Modal when clicking Solicitar */}
+      {showChannelModal && (
+        <div
+          className="tr-channel-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tr-channel-title"
+          onClick={() => setShowChannelModal(false)}
+        >
+          <div className="tr-channel-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="tr-channel-head">
+              <div>
+                <p className="tr-eyebrow">SOLICITAR COTIZACIÓN</p>
+                <h3 id="tr-channel-title">¿Cómo prefieres enviar tu solicitud?</h3>
+              </div>
+              <button
+                type="button"
+                className="tr-quote-clear"
+                onClick={() => setShowChannelModal(false)}
+                aria-label="Cerrar"
+              >
+                ✕
+              </button>
+            </div>
+
+            {selectionSummary && (
+              <p className="tr-channel-summary">{selectionSummary}</p>
+            )}
+
+            <div className="tr-channel-options">
+              <button
+                type="button"
+                className="tr-channel-option is-primary"
+                onClick={openDirectForm}
+              >
+                <strong>Formulario directo en esta página</strong>
+                <span>Llena tus datos aquí con tu selección ya precargada. Llega directo a {data.creatorName}.</span>
+              </button>
+
+              <a
+                href={mailtoHref}
+                className="tr-channel-option"
+                onClick={() => setShowChannelModal(false)}
+              >
+                <strong>Enviar por correo electrónico ↗</strong>
+                <span>Abre tu correo con el resumen y total estimado listos para enviar a {data.cta.email}.</span>
+              </a>
+
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="tr-channel-option"
+                  onClick={() => setShowChannelModal(false)}
+                >
+                  <strong>Enviar por WhatsApp ↗</strong>
+                  <span>Abre un chat de WhatsApp con tu paquete y extras ya escritos.</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -796,16 +796,33 @@ export function TarifarioEditor({
                 />
               </label>
             </div>
-            <label>
-              Correo para cotizaciones
-              <input
-                disabled={disabled}
-                value={tarifario.cta.email}
-                onChange={(e) =>
-                  onChange({ ...tarifario, cta: { ...tarifario.cta, email: e.target.value } })
-                }
-              />
-            </label>
+            <div className="two-col">
+              <label>
+                Correo para cotizaciones
+                <input
+                  disabled={disabled}
+                  value={tarifario.cta.email}
+                  onChange={(e) =>
+                    onChange({ ...tarifario, cta: { ...tarifario.cta, email: e.target.value } })
+                  }
+                />
+              </label>
+              <label>
+                WhatsApp para cotizaciones <span className="optional">opcional</span>
+                <input
+                  disabled={disabled}
+                  value={tarifario.cta.whatsapp ?? ''}
+                  placeholder="Ej. 523312345678"
+                  onChange={(e) =>
+                    onChange({
+                      ...tarifario,
+                      cta: { ...tarifario.cta, whatsapp: e.target.value },
+                    })
+                  }
+                />
+                <small>Código de país + número sin espacios para activar la opción de WhatsApp.</small>
+              </label>
+            </div>
             <label>
               Descripción de cierre
               <textarea

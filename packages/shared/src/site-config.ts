@@ -342,6 +342,7 @@ export const siteTarifarioSchema = z.object({
     titleEmphasis: shortText,
     description: longText,
     email: shortText,
+    whatsapp: z.string().max(40).optional(),
     notes: z.array(shortText).max(8),
   }),
 });

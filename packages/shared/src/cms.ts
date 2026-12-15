@@ -22,6 +22,7 @@ export const contactSubmissionSchema = z.object({
   service: z.string().trim().max(120).optional().default(''),
   budget: z.string().trim().max(80).optional().default(''),
   message: z.string().trim().min(10).max(2500),
+  source: z.enum(['portfolio', 'tarifario']).optional().default('portfolio'),
   website: z.string().max(200).optional().default(''),
   startedAt: z.number().int().positive(),
   challengeToken: z.string().min(10).max(400),

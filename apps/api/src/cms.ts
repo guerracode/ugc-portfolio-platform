@@ -162,7 +162,7 @@ cms.post('/media/:id',async c=>{
   return c.json({ok:!!res.meta.changes},res.meta.changes?200:404);
 });
 cms.get('/messages',async c=>{
-  const rows=await c.env.DB.prepare('SELECT id,name,email,brand,service,budget,message,status,created_at AS createdAt FROM contact_messages WHERE tenant_id=? ORDER BY created_at DESC, id DESC LIMIT 200').bind(c.get('tenant').id).all();
+  const rows=await c.env.DB.prepare('SELECT id,name,email,brand,service,budget,message,source,status,created_at AS createdAt FROM contact_messages WHERE tenant_id=? ORDER BY created_at DESC, id DESC LIMIT 200').bind(c.get('tenant').id).all();
   return c.json({messages:rows.results});
 });
 cms.post('/messages/:id/status',async c=>{

@@ -27,7 +27,7 @@ export function authSettings(env: AuthBindings) {
 function buildAuth(env: AuthBindings) {
   const config = authSettings(env);
   return betterAuth({
-    appName: 'UGC Admin',
+    appName: 'BaseLink Studio',
     database: env.DB,
     secret: env.AUTH_SECRET!,
     baseURL: config.base,

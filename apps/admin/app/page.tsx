@@ -52,7 +52,7 @@ export default function Admin() {
     finally { setBusy(false); }
   }
   if (!me) return <main className="login-page">
-    <section className="login-story"><a href="/" className="brand"><span className="brand-symbol"><Icon name="spark" size={21}/></span>ugc<span className="brand-light">studio</span><span className="brand-dot">.</span></a>
+    <section className="login-story"><a href="/" className="brand"><span className="brand-symbol"><Icon name="spark" size={21}/></span>BaseLink<span className="brand-light"> studio</span><span className="brand-dot">.</span></a>
       <div className="login-story-content"><span className="eyebrow">UN ESPACIO PARA CREADORAS</span><h1>Todo tu trabajo.<br/>Toda tu esencia.<br/><em>Un solo lugar.</em></h1><p>Guarda tus ideas, dale forma a tus proyectos y construye un portafolio tan auténtico como tú.</p><div className="login-benefits"><span><Icon name="check" size={16}/>Tus archivos, organizados</span><span><Icon name="check" size={16}/>Tu portafolio, a tu manera</span></div></div>
       <footer>Creado para quienes ven las cosas diferente. <Icon name="spark" size={17}/></footer><div className="login-orbit" aria-hidden="true"/>
     </section>
@@ -61,7 +61,7 @@ export default function Admin() {
       <p className="login-help">Este espacio es privado. Si necesitas acceso, contacta a la persona que administra tu portafolio.</p>
     </div><span className="login-footer">TU CONTENIDO. TU VOZ. TU ESPACIO.</span></section>
   </main>;
-  return <div className="app-shell"><header className="app-header"><a href="/" className="brand"><span className="brand-symbol"><Icon name="spark" size={20}/></span>ugc<span className="brand-light">studio</span><span className="brand-dot">.</span></a>
+  return <div className="app-shell"><header className="app-header"><a href="/" className="brand"><span className="brand-symbol"><Icon name="spark" size={20}/></span>BaseLink<span className="brand-light"> studio</span><span className="brand-dot">.</span></a>
     <div className="header-context"><span className="header-divider"/>{me.tenants.length > 1 ? <label className="tenant-switch"><span className="sr-only">Cambiar de portafolio</span><select disabled={busy} value={selected} onChange={e => { if (e.target.value) void openTenant(e.target.value); }}><option value="">Elige un portafolio</option>{me.tenants.map(t => <option value={t.slug} key={t.slug}>{t.displayName}</option>)}</select></label> : <span className="header-portfolio">{me.tenants[0]?.displayName ?? 'Mi estudio'}</span>}</div>
     <div className="account-menu"><span className="account-avatar">{me.profile.name.slice(0, 1).toUpperCase()}</span><span className="account-name">{me.profile.name}</span><button className="icon-button" disabled={busy} onClick={logout} aria-label="Cerrar sesión" title="Cerrar sesión"><Icon name="logout" size={18}/></button></div>
   </header>{error && <p className="notice error app-notice" role="alert">{error}</p>}

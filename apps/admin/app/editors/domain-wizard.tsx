@@ -77,7 +77,7 @@ export function DomainWizard({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const targetHost =
-    process.env.NEXT_PUBLIC_PLATFORM_CNAME_TARGET?.trim() || 'ugcstudio.app';
+    process.env.NEXT_PUBLIC_PLATFORM_CNAME_TARGET?.trim() || 'getbaselink.com';
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -129,7 +129,7 @@ export function DomainWizard({
   async function handleDisconnect() {
     if (
       !window.confirm(
-        '¿Desconectar tu dominio propio? Tu portafolio seguirá funcionando en tu enlace de UGC Studio.'
+        '¿Desconectar tu dominio propio? Tu portafolio seguirá funcionando en tu enlace de BaseLink Studio.'
       )
     ) {
       return;

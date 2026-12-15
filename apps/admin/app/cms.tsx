@@ -543,7 +543,7 @@ export default function Cms({ api, onExpired, onBusy }: { api: string; onExpired
         </section>
       )}
     </>}
-    <footer className="workspace-footer"><span>Hecho para darle espacio a tu creatividad.</span><span>UGC Studio <Icon name="spark" size={12}/></span></footer></main>
+    <footer className="workspace-footer"><span>Hecho para darle espacio a tu creatividad.</span><span>BaseLink Studio <Icon name="spark" size={12}/></span></footer></main>
     {editor && data && <ProjectEditor project={editor.project} initialMediaId={editor.mediaId} kindFilter={editor.kindFilter} data={data} api={api} busy={busy} notice={notice} progress={progress} onClose={() => { setEditor(null); setView('portfolio'); }} onSave={saveProject} onUpload={uploadFile} onCreateCategory={(name) => saveInlineCategory(name, true)}/>}
     {editingMedia && <EditMediaDialog media={editingMedia} api={api} busy={busy} progress={progress} notice={notice} onClose={() => setEditingMedia(null)} onRename={renameMedia} onReplace={replaceMedia}/>}
     {showDomainWizard && data && <DomainWizard currentDomain={data.customDomain?.hostname ?? ''} busy={busy} onClose={() => setShowDomainWizard(false)} onSaveDomain={saveCustomDomain}/>}

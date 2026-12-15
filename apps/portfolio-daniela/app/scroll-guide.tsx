@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_SITE_CONFIG } from '@ugc/shared';
-import { useSite } from './site-provider';
+import { assetUrl, useSite } from './site-provider';
 import './scroll-guide.css';
 
 type PoseKey = 'camera' | 'beauty' | 'lifestyle';
@@ -402,9 +402,9 @@ export default function ScrollGuide() {
   const isCompact = viewportMode !== 'desktop';
   const scrollGuideCfg = config.scrollGuide ?? DEFAULT_SITE_CONFIG.scrollGuide!;
   const poseUrls: Record<PoseKey, string> = {
-    camera: scrollGuideCfg.poses.cameraUrl || POSES.camera.src,
-    beauty: scrollGuideCfg.poses.beautyUrl || POSES.beauty.src,
-    lifestyle: scrollGuideCfg.poses.lifestyleUrl || POSES.lifestyle.src,
+    camera: assetUrl(scrollGuideCfg.poses.cameraUrl || POSES.camera.src),
+    beauty: assetUrl(scrollGuideCfg.poses.beautyUrl || POSES.beauty.src),
+    lifestyle: assetUrl(scrollGuideCfg.poses.lifestyleUrl || POSES.lifestyle.src),
   };
   const noteBySectionId: Record<string, string | undefined> = {
     destacados: scrollGuideCfg.notes?.featuredReels,

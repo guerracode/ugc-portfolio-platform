@@ -3,6 +3,16 @@
 	"name": "ugc-daniela",
 	"compatibility_date": "2026-12-13",
 	"workers_dev": true,
+	"routes": [
+		{
+			"pattern": "getbaselink.com/daniela-morales*",
+			"zone_name": "getbaselink.com"
+		},
+		{
+			"pattern": "www.getbaselink.com/daniela-morales*",
+			"zone_name": "getbaselink.com"
+		}
+	],
 	"observability": {
 		"enabled": true,
 		"traces": {
@@ -10,7 +20,7 @@
 		}
 	},
 	"assets": {
-		"directory": "./out",
-		"not_found_handling": "single-page-application"
+		"directory": "./dist",
+		"not_found_handling": "404-page"
 	}
 }

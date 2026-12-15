@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_SITE_CONFIG } from '@ugc/shared';
-import { useSite } from './site-provider';
+import { assetUrl, useSite } from './site-provider';
 import { SocialIcon } from './social-icon';
 import './hero.css';
 
@@ -123,7 +123,7 @@ export default function Hero() {
       {/* Main studio portrait with multi-layer parallax */}
       <div className="dm-portrait">
         <img
-          src={hero.portraitUrl || '/images/daniela-camera.webp'}
+          src={assetUrl(hero.portraitUrl || '/images/daniela-camera.webp')}
           alt={hero.portraitAlt}
           width="482"
           height="799"
@@ -141,7 +141,7 @@ export default function Hero() {
             className={`dm-float-card dm-float-card-${index + 1}`}
           >
             <div className="dm-float-media">
-              <img src={frame.imageUrl || '/images/daniela-beauty.webp'} alt="" loading="eager" />
+              <img src={assetUrl(frame.imageUrl || '/images/daniela-beauty.webp')} alt="" loading="eager" />
               <span className="dm-float-rec">
                 <i />
                 REC

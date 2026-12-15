@@ -9,3 +9,5 @@ out/
 *.tsbuildinfo
 coverage/
 .local-accounts.json
+
+dist/

@@ -7,7 +7,7 @@ import {
   type SiteTarifario,
   type TarifarioSectionId,
 } from '@ugc/shared';
-import { useSite } from '../site-provider';
+import { assetUrl, useSite } from '../site-provider';
 import './tarifario.css';
 
 type RatePackage = SiteTarifario['packages'][number];
@@ -116,7 +116,7 @@ export default function TarifarioClient() {
           <section className="tr-section tr-about">
             <div className="tr-about-photo">
               <img
-                src="/images/daniela-lifestyle.webp"
+                src={assetUrl(config.about.imageUrl || '/images/daniela-lifestyle.webp')}
                 alt="Daniela Morales en sesión editorial"
                 width="450"
                 height="798"
@@ -441,7 +441,7 @@ export default function TarifarioClient() {
           <div className="tr-hero-visual">
             <div className="tr-portrait-card">
               <img
-                src="/images/daniela-camera.webp"
+                src={assetUrl(config.hero.portraitUrl || '/images/daniela-camera.webp')}
                 alt="Daniela Morales, creadora UGC con cámara profesional"
                 width="482"
                 height="799"

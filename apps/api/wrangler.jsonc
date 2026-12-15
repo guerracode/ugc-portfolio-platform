@@ -41,6 +41,12 @@
 		"production": {
 			"name": "ugc-studio",
 			"workers_dev": true,
+			"routes": [
+				{
+					"pattern": "studio.getbaselink.com",
+					"custom_domain": true
+				}
+			],
 			"observability": {
 				"enabled": true,
 				"traces": {
@@ -57,9 +63,9 @@
 			},
 			"vars": {
 				"AUTH_ENV": "production",
-				"AUTH_BASE_URL": "https://ugc-studio.jlcguerra.workers.dev",
-				"ADMIN_ORIGIN": "https://ugc-studio.jlcguerra.workers.dev",
-				"PUBLIC_ORIGINS": "https://ugc-daniela.jlcguerra.workers.dev,https://ugc-fer-zare.jlcguerra.workers.dev",
+				"AUTH_BASE_URL": "https://studio.getbaselink.com",
+				"ADMIN_ORIGIN": "https://studio.getbaselink.com",
+				"PUBLIC_ORIGINS": "https://getbaselink.com,https://www.getbaselink.com,https://ugc-daniela.jlcguerra.workers.dev,https://ugc-fer-zare.jlcguerra.workers.dev",
 				"MAX_VIDEO_BYTES": "300000000",
 				"MAX_IMAGE_BYTES": "15000000"
 			},

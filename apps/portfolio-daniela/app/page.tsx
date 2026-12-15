@@ -10,7 +10,7 @@ import Motion from './motion';
 import ScrollGuide from './scroll-guide';
 import ContactForm from './contact-form';
 import { SocialIcon } from './social-icon';
-import { useSite } from './site-provider';
+import { assetUrl, useSite } from './site-provider';
 
 export default function Page() {
   const { config } = useSite();
@@ -86,7 +86,7 @@ export default function Page() {
             <div className="about-visual" data-reveal>
               <div className="about-image">
                 <img
-                  src={about.imageUrl || '/images/daniela-lifestyle.webp'}
+                  src={assetUrl(about.imageUrl || '/images/daniela-lifestyle.webp')}
                   alt={about.imageAlt}
                   width="450"
                   height="798"
@@ -95,7 +95,7 @@ export default function Page() {
               </div>
               <div className="about-accent-card">
                 <img
-                  src={about.accentImageUrl || '/images/daniela-camera.webp'}
+                  src={assetUrl(about.accentImageUrl || '/images/daniela-camera.webp')}
                   alt={about.accentImageAlt}
                   width="482"
                   height="799"

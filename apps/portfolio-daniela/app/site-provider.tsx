@@ -26,6 +26,12 @@ const BODY_FONT_VARS: Record<SiteConfig['theme']['fontBody'], string> = {
 };
 
 const DEFAULT_SLUG = process.env.NEXT_PUBLIC_PORTFOLIO_SLUG ?? 'daniela-morales';
+const NEXT_BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/$/, '');
+
+export function assetUrl(path: string): string {
+  if (!path || !NEXT_BASE_PATH || !path.startsWith('/')) return path;
+  return `${NEXT_BASE_PATH}${path}`;
+}
 
 function extractSlugFromPath(pathname: string): string | null {
   const parts = pathname.split('/').filter(Boolean);
@@ -71,12 +77,15 @@ export function SiteProvider({ children }: { children: ReactNode }) {
         let resolvedSlug = pathSlug ?? DEFAULT_SLUG;
 
         if (pathSlug) {
-          if (alive) setBasePath(`/${pathSlug}`);
+          if (alive) setBasePath(NEXT_BASE_PATH ? '' : `/${pathSlug}`);
         } else {
           const host = window.location.hostname.toLowerCase();
           const isPlatformHost =
             host === 'localhost' ||
             host === '127.0.0.1' ||
+            host === 'getbaselink.com' ||
+            host.endsWith('.getbaselink.com') ||
+            host.endsWith('.workers.dev') ||
             host.endsWith('.ugcstudio.app') ||
             host === 'ugcstudio.app';
           if (!isPlatformHost) {

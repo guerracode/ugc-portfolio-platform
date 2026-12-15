@@ -609,10 +609,36 @@ export function PortfolioBuilder({
                 <h2>Imágenes animadas al hacer scroll</h2>
                 <p>
                   Elige las 3 fotos recortadas (PNG/WebP con fondo transparente) que van cambiando
-                  mientras el visitante recorre tu portafolio.
+                  mientras el visitante recorre tu portafolio, o desactívala si prefieres no mostrarla.
                 </p>
               </div>
+              <button
+                type="button"
+                className={config.theme.animations.scrollGuide ? 'button secondary' : 'button primary'}
+                disabled={disabled}
+                onClick={() =>
+                  onChange({
+                    ...config,
+                    theme: {
+                      ...config.theme,
+                      animations: {
+                        ...config.theme.animations,
+                        scrollGuide: !config.theme.animations.scrollGuide,
+                      },
+                    },
+                  })
+                }
+              >
+                {config.theme.animations.scrollGuide
+                  ? 'Desactivar guía animada'
+                  : 'Activar guía animada'}
+              </button>
             </div>
+            {!config.theme.animations.scrollGuide && (
+              <p className="notice info">
+                La guía animada está <strong>desactivada</strong>. No aparecerá en tu portafolio público hasta que vuelvas a activarla y guardes cambios.
+              </p>
+            )}
 
             <div className="three-col">
               <MediaPicker

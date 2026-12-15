@@ -473,7 +473,7 @@ export default function ScrollGuide() {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  if (!mounted) return null;
+  if (!mounted || !config.theme.animations.scrollGuide) return null;
 
   return (
     <>

@@ -19,6 +19,58 @@ type Props = {
   onCreateCategory: (name: string) => Promise<string | undefined>;
 };
 
+async function captureVideoPoster(file: File): Promise<File | null> {
+  if (!file.type.startsWith('video/')) return null;
+  const url = URL.createObjectURL(file);
+  try {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    video.src = url;
+
+    await new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('timeout')), 10000);
+      video.onloadedmetadata = () => {
+        const target =
+          Number.isFinite(video.duration) && video.duration > 0
+            ? Math.min(0.6, video.duration * 0.15)
+            : 0.1;
+        video.currentTime = target;
+      };
+      video.onseeked = () => {
+        clearTimeout(timeout);
+        resolve();
+      };
+      video.onerror = () => {
+        clearTimeout(timeout);
+        reject(new Error('video error'));
+      };
+    });
+
+    if (!video.videoWidth || !video.videoHeight) return null;
+    const maxW = 720;
+    const scale = Math.min(1, maxW / video.videoWidth);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.84)
+    );
+    if (!blob || blob.size === 0) return null;
+    const baseName = file.name.replace(/\.[^.]+$/, '').slice(0, 120) || 'video';
+    return new File([blob], `${baseName}-portada.jpg`, { type: 'image/jpeg' });
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export function ProjectEditor({
   project,
   initialMediaId,
@@ -95,8 +147,23 @@ export function ProjectEditor({
     setLocalError('');
     const id = await onUpload(file, file.name.replace(/\.[^.]+$/, ''), isCover);
     if (id) {
-      if (isCover) setThumbnailId(id);
-      else setMediaId(id);
+      if (isCover) {
+        setThumbnailId(id);
+      } else {
+        setMediaId(id);
+        // Automatically extract and upload a default JPEG cover from the video if no custom cover exists yet.
+        if (!thumbnailId && file.type.startsWith('video/')) {
+          const autoPoster = await captureVideoPoster(file);
+          if (autoPoster) {
+            const thumbId = await onUpload(
+              autoPoster,
+              `Portada de ${file.name.replace(/\.[^.]+$/, '')}`,
+              true
+            );
+            if (thumbId) setThumbnailId(thumbId);
+          }
+        }
+      }
     }
   }
 

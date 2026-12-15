@@ -29,7 +29,11 @@ function ProjectCard({
             preload="metadata"
             poster={item.thumbnail?.url}
             aria-label={item.title}
-            src={item.media.url}
+            src={
+              item.thumbnail?.url || item.media.url.includes('#')
+                ? item.media.url
+                : `${item.media.url}#t=0.1`
+            }
           />
         ) : item.media ? (
           <button

@@ -33,7 +33,11 @@ function FeaturedReelCard({
       <div className="featured-reel-shell">
         <video
           ref={videoRef}
-          src={reel.videoUrl}
+          src={
+            reel.posterUrl || !reel.videoUrl || reel.videoUrl.includes('#')
+              ? reel.videoUrl
+              : `${reel.videoUrl}#t=0.1`
+          }
           poster={reel.posterUrl}
           playsInline
           loop

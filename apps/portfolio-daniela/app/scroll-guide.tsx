@@ -1,7 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { DEFAULT_SITE_CONFIG } from '@ugc/shared';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  DEFAULT_SITE_CONFIG,
+  normalizeSectionOrder,
+  type PortfolioSectionId,
+} from '@ugc/shared';
 import { assetUrl, useSite } from './site-provider';
 import './scroll-guide.css';
 
@@ -61,13 +65,12 @@ const FIRST_CHAPTER: ChapterKeyframe = {
   bubbleSide: 'left',
 };
 
-const CHAPTERS: ChapterKeyframe[] = [
-  FIRST_CHAPTER,
-  {
+const SECTION_CHAPTERS: Partial<Record<PortfolioSectionId, ChapterKeyframe>> = {
+  featuredReels: {
     id: 'destacados',
     label: 'Destacados',
-    note: '01 · Mis colaboraciones favoritas',
-    shortNote: '01 · Destacados',
+    note: 'Mis colaboraciones favoritas',
+    shortNote: 'Destacados',
     pose: 'beauty',
     xVw: 38,
     yVh: -4,
@@ -80,11 +83,28 @@ const CHAPTERS: ChapterKeyframe[] = [
     showBubble: true,
     bubbleSide: 'left',
   },
-  {
+  featuredPhotos: {
+    id: 'fotos-destacadas',
+    label: 'Fotos destacadas',
+    note: 'Selección de fotos editoriales',
+    shortNote: 'Fotos',
+    pose: 'lifestyle',
+    xVw: -38,
+    yVh: -4,
+    scale: 0.6,
+    compactXVw: -35,
+    compactYVh: -2,
+    compactScale: 0.54,
+    rotate: 2,
+    opacity: 0.95,
+    showBubble: true,
+    bubbleSide: 'right',
+  },
+  videos: {
     id: 'portafolio',
     label: 'Videos UGC',
-    note: '02 · Reels y videos UGC',
-    shortNote: '02 · Videos UGC',
+    note: 'Reels y videos UGC',
+    shortNote: 'Videos UGC',
     pose: 'camera',
     xVw: -39,
     yVh: -3,
@@ -97,11 +117,11 @@ const CHAPTERS: ChapterKeyframe[] = [
     showBubble: true,
     bubbleSide: 'right',
   },
-  {
+  photography: {
     id: 'fotografia',
     label: 'Fotografía',
-    note: '03 · Fotografía con luz natural',
-    shortNote: '03 · Fotografía',
+    note: 'Fotografía con luz natural',
+    shortNote: 'Fotografía',
     pose: 'lifestyle',
     xVw: 39,
     yVh: -4,
@@ -114,11 +134,11 @@ const CHAPTERS: ChapterKeyframe[] = [
     showBubble: true,
     bubbleSide: 'left',
   },
-  {
+  services: {
     id: 'servicios',
     label: 'Servicios',
-    note: '04 · Paquetes para tu marca',
-    shortNote: '04 · Servicios',
+    note: 'Paquetes para tu marca',
+    shortNote: 'Servicios',
     pose: 'beauty',
     xVw: -38,
     yVh: -4,
@@ -131,11 +151,11 @@ const CHAPTERS: ChapterKeyframe[] = [
     showBubble: true,
     bubbleSide: 'right',
   },
-  {
+  process: {
     id: 'proceso',
     label: 'Proceso',
-    note: '05 · Así trabajamos juntas',
-    shortNote: '05 · Proceso',
+    note: 'Así trabajamos juntas',
+    shortNote: 'Proceso',
     pose: 'camera',
     xVw: 38,
     yVh: -4,
@@ -148,11 +168,11 @@ const CHAPTERS: ChapterKeyframe[] = [
     showBubble: true,
     bubbleSide: 'left',
   },
-  {
+  about: {
     id: 'sobre-mi',
     label: 'Sobre mí',
-    note: '06 · La persona tras la cámara',
-    shortNote: '06 · Sobre mí',
+    note: 'La persona tras la cámara',
+    shortNote: 'Sobre mí',
     pose: 'lifestyle',
     xVw: 41,
     yVh: -6,
@@ -165,11 +185,11 @@ const CHAPTERS: ChapterKeyframe[] = [
     showBubble: false,
     bubbleSide: 'left',
   },
-  {
+  testimonials: {
     id: 'testimonios',
     label: 'Testimonios',
-    note: '07 · Lo que dicen las marcas',
-    shortNote: '07 · Testimonios',
+    note: 'Lo que dicen las marcas',
+    shortNote: 'Testimonios',
     pose: 'lifestyle',
     xVw: -38,
     yVh: -4,
@@ -182,11 +202,11 @@ const CHAPTERS: ChapterKeyframe[] = [
     showBubble: true,
     bubbleSide: 'right',
   },
-  {
+  contact: {
     id: 'contacto',
     label: 'Contacto',
-    note: '08 · ¿Creamos tu próxima campaña?',
-    shortNote: '08 · Hablemos',
+    note: '¿Creamos tu próxima campaña?',
+    shortNote: 'Hablemos',
     pose: 'camera',
     xVw: 31,
     yVh: -8,
@@ -199,7 +219,7 @@ const CHAPTERS: ChapterKeyframe[] = [
     showBubble: true,
     bubbleSide: 'left',
   },
-];
+};
 
 function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t;
@@ -248,6 +268,25 @@ export default function ScrollGuide() {
     };
   }, []);
 
+  const chapters = useMemo<ChapterKeyframe[]>(() => {
+    const ordered = normalizeSectionOrder(config.sectionOrder);
+    const list: ChapterKeyframe[] = [FIRST_CHAPTER];
+    let num = 1;
+    for (const sec of ordered) {
+      if (!sec.visible) continue;
+      const tpl = SECTION_CHAPTERS[sec.id];
+      if (!tpl) continue;
+      const prefix = String(num).padStart(2, '0');
+      list.push({
+        ...tpl,
+        note: `${prefix} · ${tpl.note}`,
+        shortNote: `${prefix} · ${tpl.shortNote}`,
+      });
+      num += 1;
+    }
+    return list;
+  }, [config.sectionOrder]);
+
   const guideActive = mounted && enabled && !reducedMotion;
 
   useEffect(() => {
@@ -277,7 +316,7 @@ export default function ScrollGuide() {
 
     const measureSections = () => {
       const vh = window.innerHeight;
-      sectionTops = CHAPTERS.map((ch, idx) => {
+      sectionTops = chapters.map((ch, idx) => {
         if (idx === 0) return 0;
         const el = document.getElementById(ch.id);
         if (!el) return idx * vh;
@@ -333,8 +372,8 @@ export default function ScrollGuide() {
       const rawT = Math.max(0, Math.min(1, (y - startY) / span));
       const easedT = easeInOutCubic(rawT);
 
-      const from = CHAPTERS[segIndex] ?? FIRST_CHAPTER;
-      const to = CHAPTERS[Math.min(segIndex + 1, CHAPTERS.length - 1)] ?? from;
+      const from = chapters[segIndex] ?? FIRST_CHAPTER;
+      const to = chapters[Math.min(segIndex + 1, chapters.length - 1)] ?? from;
 
       const fromX = isCompact ? from.compactXVw : from.xVw;
       const toX = isCompact ? to.compactXVw : to.xVw;
@@ -379,7 +418,7 @@ export default function ScrollGuide() {
       stage.style.setProperty('--sg-opacity', currOpacity.toFixed(4));
 
       const nextActive =
-        rawT > 0.55 ? Math.min(segIndex + 1, CHAPTERS.length - 1) : segIndex;
+        rawT > 0.55 ? Math.min(segIndex + 1, chapters.length - 1) : segIndex;
       if (nextActive !== lastActive) {
         lastActive = nextActive;
         setActiveIndex(nextActive);
@@ -396,9 +435,10 @@ export default function ScrollGuide() {
       window.removeEventListener('pointermove', onPointerMove);
       resizeObserver?.disconnect();
     };
-  }, [guideActive, viewportMode]);
+  }, [guideActive, viewportMode, chapters]);
 
-  const activeChapter = CHAPTERS[activeIndex] ?? FIRST_CHAPTER;
+  const safeIndex = Math.min(activeIndex, chapters.length - 1);
+  const activeChapter = chapters[safeIndex] ?? FIRST_CHAPTER;
   const isCompact = viewportMode !== 'desktop';
   const scrollGuideCfg = config.scrollGuide ?? DEFAULT_SITE_CONFIG.scrollGuide!;
   const poseUrls: Record<PoseKey, string> = {
@@ -473,11 +513,11 @@ export default function ScrollGuide() {
           <span ref={progressBarRef} className="sg-rail-fill" />
         </div>
         <ul className="sg-rail-dots">
-          {CHAPTERS.map((ch, idx) => (
+          {chapters.map((ch, idx) => (
             <li key={ch.id}>
               <button
                 type="button"
-                className={idx === activeIndex ? 'is-active' : undefined}
+                className={idx === safeIndex ? 'is-active' : undefined}
                 onClick={() => scrollToChapter(ch.id)}
                 aria-label={`Ir a ${ch.label}`}
                 title={ch.label}

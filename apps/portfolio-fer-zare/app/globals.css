@@ -127,7 +127,7 @@ h2 {
 .button:hover {
   background: #6c4959;
   transform: translateY(-3px);
-  box-shadow: 0 16px 32px rgba(80, 57, 67, 0.22);
+  box-shadow: 0 16px 32px color-mix(in srgb, var(--plum) 22%, transparent);
 }
 
 /* Infinite marquee ticker */
@@ -136,7 +136,7 @@ h2 {
   padding: 20px 0;
   background: var(--blush);
   color: var(--plum);
-  border-block: 1px solid rgba(168, 117, 128, 0.3);
+  border-block: 1px solid color-mix(in srgb, var(--mauve) 30%, transparent);
 }
 
 .ticker-track {
@@ -196,7 +196,7 @@ h2 {
   border-radius: 999px;
   background: var(--blush);
   color: var(--plum);
-  border: 1px solid rgba(168, 117, 128, 0.35);
+  border: 1px solid color-mix(in srgb, var(--mauve) 35%, transparent);
 }
 
 .section h2 {
@@ -249,7 +249,7 @@ h2 {
   margin-inline: auto;
   background: var(--blush);
   border: 5px solid var(--ivory);
-  box-shadow: 0 22px 52px rgba(80, 57, 67, 0.16);
+  box-shadow: 0 22px 52px color-mix(in srgb, var(--plum) 16%, transparent);
 }
 
 .featured-photo-shell img {
@@ -310,7 +310,7 @@ h2 {
   margin-inline: auto;
   background: #2b1f25;
   border: 5px solid var(--ivory);
-  box-shadow: 0 22px 52px rgba(80, 57, 67, 0.16);
+  box-shadow: 0 22px 52px color-mix(in srgb, var(--plum) 16%, transparent);
 }
 
 .featured-reel-shell video {
@@ -335,7 +335,7 @@ h2 {
 .featured-reel-duration {
   padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(250, 245, 241, 0.88);
+  background: color-mix(in srgb, var(--ivory) 88%, transparent);
   backdrop-filter: blur(8px);
   color: var(--plum);
   font-size: 10px;
@@ -351,7 +351,7 @@ h2 {
   display: grid;
   place-items: center;
   border: 0;
-  background: linear-gradient(180deg, rgba(80, 57, 67, 0.05) 0%, rgba(44, 28, 35, 0.45) 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--plum) 5%, transparent) 0%, rgba(44, 28, 35, 0.45) 100%);
   transition: background-color 0.25s ease;
 }
 
@@ -362,7 +362,7 @@ h2 {
   display: grid;
   place-items: center;
   padding-left: 4px;
-  background: rgba(250, 245, 241, 0.92);
+  background: color-mix(in srgb, var(--ivory) 92%, transparent);
   color: var(--plum);
   font-size: 20px;
   box-shadow: 0 14px 32px rgba(44, 28, 35, 0.28);
@@ -414,7 +414,7 @@ h2 {
   font-size: 12px;
   line-height: 1.4;
   margin: 0;
-  color: rgba(250, 245, 241, 0.88);
+  color: color-mix(in srgb, var(--ivory) 88%, transparent);
 }
 
 .work,
@@ -448,7 +448,7 @@ h2 {
 
 .filters button {
   background: transparent;
-  border: 1px solid rgba(168, 117, 128, 0.55);
+  border: 1px solid color-mix(in srgb, var(--mauve) 55%, transparent);
   border-radius: 999px;
   padding: 10px 20px;
   font-size: 12px;
@@ -497,7 +497,7 @@ h2 {
   overflow: hidden;
   border-radius: 18px;
   background: var(--blush);
-  box-shadow: 0 18px 40px rgba(80, 57, 67, 0.08);
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--plum) 8%, transparent);
 }
 
 .project:not(.project-reel) .project-frame {
@@ -554,7 +554,7 @@ h2 {
   bottom: 16px;
   padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(250, 245, 241, 0.9);
+  background: color-mix(in srgb, var(--ivory) 90%, transparent);
   color: var(--plum);
   font-size: 11px;
   letter-spacing: 0.1em;
@@ -574,7 +574,7 @@ h2 {
   left: 14px;
   padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(250, 245, 241, 0.86);
+  background: color-mix(in srgb, var(--ivory) 86%, transparent);
   backdrop-filter: blur(8px);
   color: var(--plum);
   font-size: 9px;
@@ -588,7 +588,7 @@ h2 {
   align-items: flex-start;
   gap: 16px;
   padding: 20px 4px;
-  border-bottom: 1px solid rgba(168, 117, 128, 0.35);
+  border-bottom: 1px solid color-mix(in srgb, var(--mauve) 35%, transparent);
 }
 
 .project-index {
@@ -635,14 +635,14 @@ h2 {
 }
 
 .project-meta-date {
-  background: rgba(168, 117, 128, 0.14);
+  background: color-mix(in srgb, var(--mauve) 14%, transparent);
   color: var(--plum);
 }
 
 .project-meta-reach {
   background: var(--blush);
   color: var(--plum);
-  border: 1px solid rgba(168, 117, 128, 0.3);
+  border: 1px solid color-mix(in srgb, var(--mauve) 30%, transparent);
   font-weight: 600;
 }
 
@@ -652,7 +652,7 @@ h2 {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid rgba(80, 57, 67, 0.3);
+  border: 1px solid color-mix(in srgb, var(--plum) 30%, transparent);
   background: transparent;
   display: grid;
   place-items: center;
@@ -668,7 +668,7 @@ h2 {
 
 /* Brands carousel */
 .brands {
-  border-block: 1px solid rgba(168, 117, 128, 0.25);
+  border-block: 1px solid color-mix(in srgb, var(--mauve) 25%, transparent);
   padding-block: 68px;
   overflow: hidden;
 }
@@ -739,7 +739,7 @@ h2 {
   display: flex;
   gap: 24px;
   padding: 24px 0;
-  border-bottom: 1px solid rgba(168, 117, 128, 0.35);
+  border-bottom: 1px solid color-mix(in srgb, var(--mauve) 35%, transparent);
 }
 
 .steps li > span {
@@ -785,7 +785,7 @@ h2 {
   border: 12px solid var(--ivory);
   border-radius: 16px;
   background: linear-gradient(160deg, var(--blush), #f6e9e7);
-  box-shadow: 0 24px 55px rgba(80, 57, 67, 0.14);
+  box-shadow: 0 24px 55px color-mix(in srgb, var(--plum) 14%, transparent);
   overflow: hidden;
 }
 
@@ -806,7 +806,7 @@ h2 {
   border: 8px solid var(--ivory);
   border-radius: 14px;
   background: linear-gradient(160deg, var(--rose), var(--blush));
-  box-shadow: 0 20px 44px rgba(80, 57, 67, 0.18);
+  box-shadow: 0 20px 44px color-mix(in srgb, var(--plum) 18%, transparent);
   transform: rotate(4deg);
   overflow: hidden;
 }
@@ -850,7 +850,7 @@ h2 {
 
 /* Testimonials */
 .testimonials {
-  border-block: 1px solid rgba(168, 117, 128, 0.3);
+  border-block: 1px solid color-mix(in srgb, var(--mauve) 30%, transparent);
 }
 
 .testimonials .section-heading {
@@ -868,8 +868,8 @@ h2 {
   padding: 32px 28px;
   border-radius: 18px;
   background: var(--ivory);
-  border: 1px solid rgba(168, 117, 128, 0.24);
-  box-shadow: 0 14px 36px rgba(80, 57, 67, 0.06);
+  border: 1px solid color-mix(in srgb, var(--mauve) 24%, transparent);
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--plum) 6%, transparent);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -913,8 +913,8 @@ h2 {
 }
 
 .service-grid article {
-  background: rgba(250, 245, 241, 0.72);
-  border: 1px solid rgba(168, 117, 128, 0.28);
+  background: color-mix(in srgb, var(--ivory) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mauve) 28%, transparent);
   border-radius: 18px;
   padding: 32px 28px;
   display: flex;
@@ -925,7 +925,7 @@ h2 {
 
 .service-grid article:hover {
   transform: translateY(-4px);
-  box-shadow: 0 20px 44px rgba(80, 57, 67, 0.1);
+  box-shadow: 0 20px 44px color-mix(in srgb, var(--plum) 10%, transparent);
 }
 
 .service-grid span {
@@ -954,7 +954,7 @@ h2 {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--plum);
-  border-bottom: 1px solid rgba(80, 57, 67, 0.35);
+  border-bottom: 1px solid color-mix(in srgb, var(--plum) 35%, transparent);
   align-self: flex-start;
   padding-bottom: 4px;
 }
@@ -978,8 +978,8 @@ h2 {
   display: inline-block;
   padding: 8px 18px;
   border-radius: 999px;
-  background: rgba(250, 245, 241, 0.78);
-  border: 1px solid rgba(168, 117, 128, 0.35);
+  background: color-mix(in srgb, var(--ivory) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mauve) 35%, transparent);
   font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1001,7 +1001,7 @@ h2 {
   font-style: italic;
   font-size: clamp(22px, 2.4vw, 30px);
   color: var(--plum);
-  border-bottom: 1px solid rgba(80, 57, 67, 0.38);
+  border-bottom: 1px solid color-mix(in srgb, var(--plum) 38%, transparent);
   padding-bottom: 4px;
   transition: color 0.2s ease, border-color 0.2s ease;
 }
@@ -1018,10 +1018,10 @@ h2 {
   margin: 0 auto 36px;
   padding: 32px;
   border-radius: 24px;
-  background: rgba(250, 245, 241, 0.86);
-  border: 1px solid rgba(168, 117, 128, 0.32);
+  background: color-mix(in srgb, var(--ivory) 86%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mauve) 32%, transparent);
   backdrop-filter: blur(10px);
-  box-shadow: 0 22px 54px rgba(80, 57, 67, 0.1);
+  box-shadow: 0 22px 54px color-mix(in srgb, var(--plum) 10%, transparent);
   display: grid;
   gap: 18px;
 }
@@ -1047,7 +1047,7 @@ h2 {
   width: 100%;
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid rgba(168, 117, 128, 0.35);
+  border: 1px solid color-mix(in srgb, var(--mauve) 35%, transparent);
   background: #fffdfb;
   color: var(--plum);
   font: inherit;
@@ -1059,7 +1059,7 @@ h2 {
 .contact-form-card input:focus,
 .contact-form-card select:focus,
 .contact-form-card textarea:focus {
-  outline: 2px solid rgba(168, 117, 128, 0.55);
+  outline: 2px solid color-mix(in srgb, var(--mauve) 55%, transparent);
   border-color: var(--plum);
 }
 
@@ -1080,8 +1080,8 @@ h2 {
   gap: 12px;
   padding: 14px 16px;
   border-radius: 14px;
-  background: rgba(240, 221, 218, 0.45);
-  border: 1px solid rgba(168, 117, 128, 0.28);
+  background: color-mix(in srgb, var(--blush) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mauve) 28%, transparent);
 }
 
 .contact-challenge label {
@@ -1092,8 +1092,8 @@ h2 {
 .contact-challenge-refresh {
   padding: 10px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(80, 57, 67, 0.3);
-  background: rgba(250, 245, 241, 0.85);
+  border: 1px solid color-mix(in srgb, var(--plum) 30%, transparent);
+  background: color-mix(in srgb, var(--ivory) 85%, transparent);
   font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1150,8 +1150,8 @@ h2 {
   gap: 3px;
   padding: 14px 24px;
   border-radius: 14px;
-  background: rgba(250, 245, 241, 0.72);
-  border: 1px solid rgba(168, 117, 128, 0.3);
+  background: color-mix(in srgb, var(--ivory) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mauve) 30%, transparent);
   transition: transform 0.25s ease, background-color 0.25s ease;
 }
 
@@ -1191,7 +1191,7 @@ footer {
   gap: 24px;
   align-items: center;
   justify-content: space-between;
-  border-top: 1px solid rgba(168, 117, 128, 0.3);
+  border-top: 1px solid color-mix(in srgb, var(--mauve) 30%, transparent);
   background: var(--ivory);
   color: var(--plum);
 }
@@ -1241,8 +1241,8 @@ footer > a:last-child {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 1px solid rgba(80, 57, 67, 0.25);
-  background: rgba(250, 245, 241, 0.92);
+  border: 1px solid color-mix(in srgb, var(--plum) 25%, transparent);
+  background: color-mix(in srgb, var(--ivory) 92%, transparent);
   display: grid;
   place-items: center;
 }

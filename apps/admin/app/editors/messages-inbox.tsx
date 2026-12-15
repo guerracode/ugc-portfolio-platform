@@ -123,9 +123,28 @@ export function MessagesInbox({
                         {STATUS_LABELS[msg.status]}
                       </span>
                     </div>
-                    <a className="inbox-email" href={replyHref}>
-                      {msg.email}
-                    </a>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 14px', alignItems: 'center' }}>
+                      <a className="inbox-email" href={replyHref}>
+                        {msg.email}
+                      </a>
+                      {msg.phone && (
+                        <>
+                          <span style={{ fontSize: 13, color: 'var(--ink-soft)' }}>·</span>
+                          <a
+                            className="inbox-email"
+                            href={
+                              msg.phone.replace(/[^\d]/g, '').length >= 8
+                                ? `https://wa.me/${msg.phone.replace(/[^\d]/g, '')}`
+                                : `tel:${msg.phone}`
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            WhatsApp / Tel: {msg.phone} ↗
+                          </a>
+                        </>
+                      )}
+                    </div>
                   </div>
                   <small className="inbox-date">
                     {new Date(msg.createdAt.replace(' ', 'T') + 'Z').toLocaleString('es-MX', {

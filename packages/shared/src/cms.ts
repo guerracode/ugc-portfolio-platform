@@ -18,6 +18,7 @@ export const uploadInputSchema = z.object({
 export const contactSubmissionSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(180),
+  phone: z.string().trim().max(40).optional().default(''),
   brand: z.string().trim().max(120).optional().default(''),
   service: z.string().trim().max(120).optional().default(''),
   budget: z.string().trim().max(80).optional().default(''),

@@ -26,6 +26,7 @@ export default function ContactForm({
   const { config, activeSlug } = useSite();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [brand, setBrand] = useState('');
   const [service, setService] = useState(prefillService ?? '');
   const [budget, setBudget] = useState(prefillBudget ?? '');
@@ -89,6 +90,7 @@ export default function ContactForm({
         body: JSON.stringify({
           name,
           email,
+          phone,
           brand,
           service,
           budget,
@@ -109,6 +111,7 @@ export default function ContactForm({
       setSent(true);
       setName('');
       setEmail('');
+      setPhone('');
       setBrand('');
       setService('');
       setBudget('');
@@ -188,6 +191,17 @@ export default function ContactForm({
             disabled={submitting}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="sofia@tumarca.com"
+          />
+        </label>
+        <label>
+          Teléfono o WhatsApp (opcional)
+          <input
+            type="tel"
+            maxLength={40}
+            value={phone}
+            disabled={submitting}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="Ej. +52 33 1234 5678"
           />
         </label>
         <label>

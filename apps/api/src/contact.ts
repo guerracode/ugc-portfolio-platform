@@ -25,6 +25,7 @@ async function sendLeadNotification(
   lead: {
     name: string;
     email: string;
+    phone: string;
     brand: string;
     service: string;
     budget: string;
@@ -57,6 +58,9 @@ async function sendLeadNotification(
     const badgeColor = isTarifario ? '#6b3d4a' : '#4a3d5a';
     const badgeLabel = isTarifario ? 'Desde Tarifario privado' : 'Desde tu Portafolio';
 
+    const phoneDigits = lead.phone.replace(/[^\d]/g, '');
+    const waHref = phoneDigits.length >= 8 ? `https://wa.me/${phoneDigits}` : '';
+
     const html = `<!doctype html>
 <html lang="es">
   <body style="margin:0;padding:24px;background:#faf5f1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#503943;">
@@ -67,6 +71,7 @@ async function sendLeadNotification(
       <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:18px;">
         <tr><td style="padding:6px 0;color:#8a6a74;width:110px;">Nombre:</td><td style="padding:6px 0;"><strong>${escapeHtml(lead.name)}</strong></td></tr>
         <tr><td style="padding:6px 0;color:#8a6a74;">Correo:</td><td style="padding:6px 0;"><a href="mailto:${escapeHtml(lead.email)}" style="color:#503943;">${escapeHtml(lead.email)}</a></td></tr>
+        ${lead.phone ? `<tr><td style="padding:6px 0;color:#8a6a74;">WhatsApp / Tel:</td><td style="padding:6px 0;"><strong>${escapeHtml(lead.phone)}</strong>${waHref ? ` · <a href="${waHref}" style="color:#503943;">Abrir WhatsApp ↗</a>` : ''}</td></tr>` : ''}
         ${lead.brand ? `<tr><td style="padding:6px 0;color:#8a6a74;">Marca:</td><td style="padding:6px 0;">${escapeHtml(lead.brand)}</td></tr>` : ''}
         ${lead.service ? `<tr><td style="padding:6px 0;color:#8a6a74;">Servicio:</td><td style="padding:6px 0;"><strong>${escapeHtml(lead.service)}</strong></td></tr>` : ''}
         ${lead.budget ? `<tr><td style="padding:6px 0;color:#8a6a74;">Presupuesto:</td><td style="padding:6px 0;"><strong>${escapeHtml(lead.budget)}</strong></td></tr>` : ''}
@@ -308,14 +313,15 @@ contactApp.post('/:slug', async (c) => {
   // Save verified lead to tenant's private inbox.
   const id = crypto.randomUUID();
   await c.env.DB.prepare(
-    `INSERT INTO contact_messages(id, tenant_id, name, email, brand, service, budget, message, source, status)
-     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, 'unread')`
+    `INSERT INTO contact_messages(id, tenant_id, name, email, phone, brand, service, budget, message, source, status)
+     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unread')`
   )
     .bind(
       id,
       tenant.id,
       data.name,
       data.email,
+      data.phone,
       data.brand,
       data.service,
       data.budget,
@@ -329,6 +335,7 @@ contactApp.post('/:slug', async (c) => {
       sendLeadNotification(c.env, tenant, {
         name: data.name,
         email: data.email,
+        phone: data.phone,
         brand: data.brand,
         service: data.service,
         budget: data.budget,

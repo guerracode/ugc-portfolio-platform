@@ -428,7 +428,7 @@ export function PortfolioBuilder({
               />
             </label>
 
-            <div className="two-col">
+            <div className="three-col">
               <label>
                 Botón principal
                 <input
@@ -448,6 +448,19 @@ export function PortfolioBuilder({
                     onChange({
                       ...config,
                       hero: { ...config.hero, secondaryCtaLabel: e.target.value },
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Botón del menú superior
+                <input
+                  disabled={disabled}
+                  value={config.hero.navCtaLabel ?? 'Hablemos'}
+                  onChange={(e) =>
+                    onChange({
+                      ...config,
+                      hero: { ...config.hero, navCtaLabel: e.target.value },
                     })
                   }
                 />
@@ -1452,6 +1465,19 @@ export function PortfolioBuilder({
                 />
               </label>
               <label>
+                Texto del botón en cada servicio
+                <input
+                  disabled={disabled}
+                  value={config.servicesSection.ctaLabel ?? 'Cotizar paquete'}
+                  onChange={(e) =>
+                    onChange({
+                      ...config,
+                      servicesSection: { ...config.servicesSection, ctaLabel: e.target.value },
+                    })
+                  }
+                />
+              </label>
+              <label>
                 Título línea 1
                 <input
                   disabled={disabled}
@@ -1713,6 +1739,17 @@ export function PortfolioBuilder({
                     },
                   })
                 }
+              />
+            </label>
+            <label>
+              Texto del botón inferior (Sobre mí)
+              <input
+                disabled={disabled}
+                value={config.about.ctaLabel}
+                onChange={(e) =>
+                  onChange({ ...config, about: { ...config.about, ctaLabel: e.target.value } })
+                }
+                placeholder="Ej. Hagamos una historia juntas"
               />
             </label>
             <div className="two-col">

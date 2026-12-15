@@ -99,7 +99,7 @@ export default function Hero() {
           <a href="#sobre-mi">Sobre mí</a>
           <a href="#servicios">Servicios</a>
           <a href="#contacto" className="dm-nav-cta">
-            Hablemos <span aria-hidden="true">↗</span>
+            {hero.navCtaLabel || 'Hablemos'} <span aria-hidden="true">↗</span>
           </a>
         </div>
       </nav>

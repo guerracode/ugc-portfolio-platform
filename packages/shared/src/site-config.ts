@@ -95,6 +95,7 @@ export const siteHeroSchema = z.object({
   description: longText,
   ctaLabel: shortText,
   secondaryCtaLabel: shortText,
+  navCtaLabel: shortText.optional(),
   sealText: shortText,
   portraitMediaId: mediaId,
   portraitUrl: safeUrl.optional(),
@@ -179,6 +180,7 @@ export const siteSectionHeaderSchema = z.object({
   titleLine1: shortText,
   titleEmphasis: shortText,
   description: longText,
+  ctaLabel: shortText.optional(),
 });
 
 export const siteProcessSchema = z.object({

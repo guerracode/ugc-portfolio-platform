@@ -285,7 +285,7 @@ export default function Portfolio({ section = 'all' }: { section?: PortfolioBloc
                   <h3>{s.title}</h3>
                   <p>{s.description}</p>
                   <a className="service-link" href="#contacto">
-                    Cotizar paquete ↗
+                    {config.servicesSection.ctaLabel || 'Cotizar paquete'} ↗
                   </a>
                 </article>
               ))}

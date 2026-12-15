@@ -80,6 +80,8 @@ export const siteHeroFloatingFrameSchema = z.object({
   alt: shortText,
   tag: shortText,
   duration: z.string().max(24),
+  visible: z.boolean().optional(),
+  layer: z.enum(['front', 'back']).optional(),
 });
 
 export const siteHeroSchema = z.object({

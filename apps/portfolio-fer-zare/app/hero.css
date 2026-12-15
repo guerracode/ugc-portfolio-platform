@@ -236,16 +236,16 @@
   filter: drop-shadow(-18px 14px 36px rgba(80, 57, 67, 0.16));
 }
 
-/* Floating UGC preview cards — flanking portrait, behind portrait layer */
+/* Floating UGC preview cards — no stacking context on wrapper so each card can sit front (5) or back (3) of portrait (4) */
 .dm-float-layer {
   position: absolute;
   inset: 0;
-  z-index: 3;
   pointer-events: none;
 }
 
 .dm-float-card {
   position: absolute;
+  z-index: 3;
   pointer-events: auto;
   width: 134px;
   padding: 7px;
@@ -256,6 +256,14 @@
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 20px 44px rgba(80, 57, 67, 0.14);
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
+}
+
+.dm-float-card.is-back {
+  z-index: 3;
+}
+
+.dm-float-card.is-front {
+  z-index: 5;
 }
 
 .dm-float-card:hover {
@@ -344,7 +352,7 @@
 /* Editorial foreground copy */
 .dm-editorial {
   position: relative;
-  z-index: 5;
+  z-index: 6;
   padding-top: clamp(112px, 14svh, 165px);
   margin-left: 5.5%;
   width: 55%;

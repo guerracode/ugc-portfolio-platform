@@ -133,16 +133,17 @@ export default function Hero() {
         </div>
       )}
 
-      {/* Floating immersive UGC preview cards — only render frames with uploaded images */}
+      {/* Floating immersive UGC preview cards — only render visible frames with uploaded images */}
       <div className="dm-float-layer" aria-hidden="true">
-        {floatingFrames
-          .filter((frame) => Boolean(frame.imageUrl))
-          .map((frame, index) => (
+        {floatingFrames.map((frame, index) => {
+          if (frame.visible === false || !frame.imageUrl) return null;
+          const layerClass = frame.layer === 'front' ? 'is-front' : 'is-back';
+          return (
             <a
               key={frame.id}
               href="#portafolio"
               tabIndex={-1}
-              className={`dm-float-card dm-float-card-${index + 1}`}
+              className={`dm-float-card dm-float-card-${index + 1} ${layerClass}`}
             >
               <div className="dm-float-media">
                 <img src={frame.imageUrl} alt="" loading="eager" />
@@ -156,7 +157,8 @@ export default function Hero() {
                 <span>{frame.duration}</span>
               </div>
             </a>
-          ))}
+          );
+        })}
       </div>
 
       {/* Translucent luminous editorial veil */}

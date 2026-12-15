@@ -498,6 +498,44 @@ export function PortfolioBuilder({
                     />
                   </label>
                 </div>
+                <div className="two-col">
+                  <label>
+                    Posición respecto a la foto principal
+                    <select
+                      disabled={disabled}
+                      value={frame.layer ?? 'back'}
+                      onChange={(e) => {
+                        const next = [...floatingFrames];
+                        next[idx] = {
+                          ...frame,
+                          layer: e.target.value === 'front' ? 'front' : 'back',
+                        };
+                        onChange({ ...config, hero: { ...config.hero, floatingFrames: next } });
+                      }}
+                    >
+                      <option value="back">Detrás de la foto</option>
+                      <option value="front">Al frente de la foto</option>
+                    </select>
+                  </label>
+                  <label>
+                    Visibilidad
+                    <select
+                      disabled={disabled}
+                      value={frame.visible === false ? 'hidden' : 'visible'}
+                      onChange={(e) => {
+                        const next = [...floatingFrames];
+                        next[idx] = {
+                          ...frame,
+                          visible: e.target.value !== 'hidden',
+                        };
+                        onChange({ ...config, hero: { ...config.hero, floatingFrames: next } });
+                      }}
+                    >
+                      <option value="visible">Mostrar tarjeta</option>
+                      <option value="hidden">Ocultar tarjeta</option>
+                    </select>
+                  </label>
+                </div>
                 <MediaPicker
                   label="Imagen de la tarjeta"
                   kind="image"

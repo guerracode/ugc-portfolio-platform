@@ -133,26 +133,30 @@ export default function Hero() {
 
       {/* Floating immersive UGC preview cards */}
       <div className="dm-float-layer" aria-hidden="true">
-        {floatingFrames.map((frame, index) => (
-          <a
-            key={frame.id}
-            href="#portafolio"
-            tabIndex={-1}
-            className={`dm-float-card dm-float-card-${index + 1}`}
-          >
-            <div className="dm-float-media">
-              <img src={assetUrl(frame.imageUrl || '/images/daniela-beauty.webp')} alt="" loading="eager" />
-              <span className="dm-float-rec">
-                <i />
-                REC
-              </span>
-            </div>
-            <div className="dm-float-meta">
-              <span>{frame.tag}</span>
-              <span>{frame.duration}</span>
-            </div>
-          </a>
-        ))}
+        {floatingFrames.map((frame, index) => {
+          if (frame.visible === false) return null;
+          const layerClass = frame.layer === 'front' ? 'is-front' : 'is-back';
+          return (
+            <a
+              key={frame.id}
+              href="#portafolio"
+              tabIndex={-1}
+              className={`dm-float-card dm-float-card-${index + 1} ${layerClass}`}
+            >
+              <div className="dm-float-media">
+                <img src={assetUrl(frame.imageUrl || '/images/daniela-beauty.webp')} alt="" loading="eager" />
+                <span className="dm-float-rec">
+                  <i />
+                  REC
+                </span>
+              </div>
+              <div className="dm-float-meta">
+                <span>{frame.tag}</span>
+                <span>{frame.duration}</span>
+              </div>
+            </a>
+          );
+        })}
       </div>
 
       {/* Translucent luminous editorial veil */}

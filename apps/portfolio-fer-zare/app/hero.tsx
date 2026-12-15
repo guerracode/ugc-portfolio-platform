@@ -16,6 +16,7 @@ export default function Hero() {
   const heroParallaxEnabled = theme.animations.heroParallax;
   const sectionRef = useRef<HTMLElement | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -89,8 +90,8 @@ export default function Hero() {
   return (
     <>
       {/* Glassmorphic navigation — outside .dm-hero stacking context so it always stays above every section */}
-      <nav className={`dm-nav${scrolled ? ' is-scrolled' : ''}`} aria-label="Principal">
-        <a className="dm-mark" href="#" aria-label="Fer Zare, inicio">
+      <nav className={`dm-nav${scrolled ? ' is-scrolled' : ''}${menuOpen ? ' is-open' : ''}`} aria-label="Principal">
+        <a className="dm-mark" href="#" aria-label="Fer Zare, inicio" onClick={() => setMenuOpen(false)}>
           {hero.brandMark}
           <span>.</span>
         </a>
@@ -102,6 +103,26 @@ export default function Hero() {
             {hero.navCtaLabel || 'Hablemos'} <span aria-hidden="true">↗</span>
           </a>
         </div>
+        <button
+          type="button"
+          className="dm-burger"
+          aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          <span />
+          <span />
+        </button>
+        {menuOpen && (
+          <div className="dm-mobile-menu" role="menu">
+            <a href="#portafolio" onClick={() => setMenuOpen(false)}>Portafolio</a>
+            <a href="#sobre-mi" onClick={() => setMenuOpen(false)}>Sobre mí</a>
+            <a href="#servicios" onClick={() => setMenuOpen(false)}>Servicios</a>
+            <a href="#contacto" className="dm-mobile-cta" onClick={() => setMenuOpen(false)}>
+              {hero.navCtaLabel || 'Hablemos'} <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        )}
       </nav>
 
       <section ref={sectionRef} className="dm-hero" aria-labelledby="nombre">

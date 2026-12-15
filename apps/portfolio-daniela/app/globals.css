@@ -1398,3 +1398,10 @@ html[data-anim-reveal='off'] [data-reveal] {
     transform: rotate(360deg);
   }
 }
+
+/* Keep original aspect ratio when playing any video in native fullscreen (never zoom/crop 9:16 videos) */
+video:fullscreen,
+video:-webkit-full-screen {
+  object-fit: contain !important;
+  background: #000;
+}

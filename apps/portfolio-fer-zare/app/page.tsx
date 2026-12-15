@@ -80,29 +80,35 @@ export default function Page() {
           </section>
         );
 
-      case 'about':
+      case 'about': {
+        const primaryAboutImg = about.imageUrl || config.hero.portraitUrl || '';
+        const accentAboutImg = about.accentImageUrl || '';
         return (
           <section id="sobre-mi" className="about section">
-            <div className="about-visual" data-reveal>
-              <div className="about-image">
-                <img
-                  src={about.imageUrl || '/images/daniela-lifestyle.webp'}
-                  alt={about.imageAlt}
-                  width="450"
-                  height="798"
-                  loading="lazy"
-                />
+            {primaryAboutImg && (
+              <div className="about-visual" data-reveal>
+                <div className="about-image">
+                  <img
+                    src={primaryAboutImg}
+                    alt={about.imageAlt}
+                    width="450"
+                    height="798"
+                    loading="lazy"
+                  />
+                </div>
+                {accentAboutImg && (
+                  <div className="about-accent-card">
+                    <img
+                      src={accentAboutImg}
+                      alt={about.accentImageAlt}
+                      width="482"
+                      height="799"
+                      loading="lazy"
+                    />
+                  </div>
+                )}
               </div>
-              <div className="about-accent-card">
-                <img
-                  src={about.accentImageUrl || '/images/daniela-camera.webp'}
-                  alt={about.accentImageAlt}
-                  width="482"
-                  height="799"
-                  loading="lazy"
-                />
-              </div>
-            </div>
+            )}
 
             <div className="about-copy" data-reveal>
               <p className="eyebrow">{about.eyebrow}</p>
@@ -128,6 +134,7 @@ export default function Page() {
             </div>
           </section>
         );
+      }
 
       case 'testimonials':
         return (

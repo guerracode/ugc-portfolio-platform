@@ -121,38 +121,42 @@ export default function Hero() {
         </div>
 
       {/* Main studio portrait with multi-layer parallax */}
-      <div className="dm-portrait">
-        <img
-          src={hero.portraitUrl || '/images/daniela-camera.webp'}
-          alt={hero.portraitAlt}
-          width="482"
-          height="799"
-          fetchPriority="high"
-        />
-      </div>
+      {hero.portraitUrl && (
+        <div className="dm-portrait">
+          <img
+            src={hero.portraitUrl}
+            alt={hero.portraitAlt}
+            width="482"
+            height="799"
+            fetchPriority="high"
+          />
+        </div>
+      )}
 
-      {/* Floating immersive UGC preview cards */}
+      {/* Floating immersive UGC preview cards — only render frames with uploaded images */}
       <div className="dm-float-layer" aria-hidden="true">
-        {floatingFrames.map((frame, index) => (
-          <a
-            key={frame.id}
-            href="#portafolio"
-            tabIndex={-1}
-            className={`dm-float-card dm-float-card-${index + 1}`}
-          >
-            <div className="dm-float-media">
-              <img src={frame.imageUrl || '/images/daniela-beauty.webp'} alt="" loading="eager" />
-              <span className="dm-float-rec">
-                <i />
-                REC
-              </span>
-            </div>
-            <div className="dm-float-meta">
-              <span>{frame.tag}</span>
-              <span>{frame.duration}</span>
-            </div>
-          </a>
-        ))}
+        {floatingFrames
+          .filter((frame) => Boolean(frame.imageUrl))
+          .map((frame, index) => (
+            <a
+              key={frame.id}
+              href="#portafolio"
+              tabIndex={-1}
+              className={`dm-float-card dm-float-card-${index + 1}`}
+            >
+              <div className="dm-float-media">
+                <img src={frame.imageUrl} alt="" loading="eager" />
+                <span className="dm-float-rec">
+                  <i />
+                  REC
+                </span>
+              </div>
+              <div className="dm-float-meta">
+                <span>{frame.tag}</span>
+                <span>{frame.duration}</span>
+              </div>
+            </a>
+          ))}
       </div>
 
       {/* Translucent luminous editorial veil */}

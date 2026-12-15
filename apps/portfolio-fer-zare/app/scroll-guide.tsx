@@ -401,11 +401,15 @@ export default function ScrollGuide() {
   const activeChapter = CHAPTERS[activeIndex] ?? FIRST_CHAPTER;
   const isCompact = viewportMode !== 'desktop';
   const scrollGuideCfg = config.scrollGuide ?? DEFAULT_SITE_CONFIG.scrollGuide!;
+  const fallbackPose = config.hero.portraitUrl || '';
   const poseUrls: Record<PoseKey, string> = {
-    camera: scrollGuideCfg.poses.cameraUrl || POSES.camera.src,
-    beauty: scrollGuideCfg.poses.beautyUrl || POSES.beauty.src,
-    lifestyle: scrollGuideCfg.poses.lifestyleUrl || POSES.lifestyle.src,
+    camera: scrollGuideCfg.poses.cameraUrl || fallbackPose,
+    beauty: scrollGuideCfg.poses.beautyUrl || scrollGuideCfg.poses.cameraUrl || fallbackPose,
+    lifestyle: scrollGuideCfg.poses.lifestyleUrl || scrollGuideCfg.poses.cameraUrl || fallbackPose,
   };
+  const hasAnyPose = Boolean(poseUrls.camera || poseUrls.beauty || poseUrls.lifestyle);
+  const rawFirst = (config.hero.firstName || 'UGC').trim();
+  const guideLabel = rawFirst.slice(0, 1).toUpperCase() + rawFirst.slice(1).toLowerCase();
   const noteBySectionId: Record<string, string | undefined> = {
     destacados: scrollGuideCfg.notes?.featuredReels,
     'fotos-destacadas': scrollGuideCfg.notes?.featuredPhotos,
@@ -437,22 +441,24 @@ export default function ScrollGuide() {
 
   return (
     <>
-      {guideActive && (
+      {guideActive && hasAnyPose && (
         <div className={`sg-layer sg-mode-${viewportMode}`} aria-hidden="true">
           <div ref={stageRef} className="sg-actor">
             <span className="sg-aura" />
 
             <div className="sg-poses">
-              {(Object.keys(POSES) as PoseKey[]).map((key) => (
-                <img
-                  key={key}
-                  src={poseUrls[key]}
-                  alt=""
-                  className={`sg-pose${activeChapter.pose === key ? ' is-active' : ''}`}
-                  width="482"
-                  height="799"
-                />
-              ))}
+              {(Object.keys(POSES) as PoseKey[]).map((key) =>
+                poseUrls[key] ? (
+                  <img
+                    key={key}
+                    src={poseUrls[key]}
+                    alt=""
+                    className={`sg-pose${activeChapter.pose === key ? ' is-active' : ''}`}
+                    width="482"
+                    height="799"
+                  />
+                ) : null
+              )}
             </div>
 
             <div
@@ -491,7 +497,7 @@ export default function ScrollGuide() {
       </aside>
 
       {/* Discreet toggle to pause/resume immersive guide */}
-      {!reducedMotion && (
+      {!reducedMotion && hasAnyPose && (
         <button
           type="button"
           className="sg-toggle"
@@ -500,7 +506,7 @@ export default function ScrollGuide() {
           title={enabled ? 'Desactivar guía inmersiva' : 'Activar guía inmersiva'}
         >
           <span className={`sg-toggle-dot${enabled ? ' is-on' : ''}`} aria-hidden="true" />
-          <span>Guía Dani: {enabled ? 'ON' : 'OFF'}</span>
+          <span>Guía {guideLabel}: {enabled ? 'ON' : 'OFF'}</span>
         </button>
       )}
     </>

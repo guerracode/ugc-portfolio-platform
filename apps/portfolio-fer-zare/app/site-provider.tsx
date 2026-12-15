@@ -57,6 +57,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
   const [portfolio, setPortfolio] = useState<PublicPortfolio>(DEMO_SITE_CONTENT.portfolio);
   const [isDemoPreview, setIsDemoPreview] = useState(true);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -126,6 +127,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
         // Keep default editorial preview when local API is offline or tenant is draft.
       } finally {
         clearTimeout(timer);
+        if (alive) setReady(true);
       }
     })();
 
@@ -153,7 +155,31 @@ export function SiteProvider({ children }: { children: ReactNode }) {
 
   return (
     <SiteContext.Provider value={{ activeSlug, basePath, config, portfolio, isDemoPreview }}>
-      {children}
+      {ready ? (
+        children
+      ) : (
+        <div
+          aria-busy="true"
+          aria-label="Cargando portafolio"
+          style={{
+            minHeight: '100svh',
+            background: 'var(--ivory, #faf5f1)',
+            display: 'grid',
+            placeItems: 'center',
+          }}
+        >
+          <span
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: '50%',
+              border: '2px solid rgba(80, 57, 67, 0.14)',
+              borderTopColor: 'var(--mauve, #a87580)',
+              animation: 'spin 0.8s linear infinite',
+            }}
+          />
+        </div>
+      )}
     </SiteContext.Provider>
   );
 }

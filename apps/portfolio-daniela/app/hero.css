@@ -211,10 +211,10 @@
   transform: translateY(-2px);
 }
 
-/* Portrait layer */
+/* Portrait layer — always above floating cards so cards never cover the face */
 .dm-portrait {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
   right: -4%;
   bottom: -18%;
   height: 126%;
@@ -236,7 +236,7 @@
   filter: drop-shadow(-18px 14px 36px rgba(80, 57, 67, 0.16));
 }
 
-/* Floating UGC preview cards */
+/* Floating UGC preview cards — flanking portrait, behind portrait layer */
 .dm-float-layer {
   position: absolute;
   inset: 0;
@@ -247,33 +247,33 @@
 .dm-float-card {
   position: absolute;
   pointer-events: auto;
-  width: 156px;
-  padding: 8px;
-  border-radius: 18px;
-  background: rgba(250, 245, 241, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  width: 134px;
+  padding: 7px;
+  border-radius: 16px;
+  background: rgba(250, 245, 241, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 22px 48px rgba(80, 57, 67, 0.14);
+  box-shadow: 0 20px 44px rgba(80, 57, 67, 0.14);
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
 }
 
 .dm-float-card:hover {
-  box-shadow: 0 28px 56px rgba(80, 57, 67, 0.22);
+  box-shadow: 0 26px 52px rgba(80, 57, 67, 0.22);
 }
 
 .dm-float-card-1 {
-  right: 4.5%;
-  bottom: 22%;
-  transform: translate3d(calc(var(--mx) * -22px), calc(var(--my) * -18px), 0) rotate(3deg);
+  right: 2.5%;
+  bottom: 9%;
+  transform: translate3d(calc(var(--mx) * -18px), calc(var(--my) * -14px), 0) rotate(3deg);
   animation: dm-card-enter 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both, dm-bob-1 7s ease-in-out 1.6s infinite;
 }
 
 .dm-float-card-2 {
-  right: 34%;
-  top: 17%;
-  width: 142px;
-  transform: translate3d(calc(var(--mx) * 20px), calc(var(--my) * -14px), 0) rotate(-4deg);
+  left: 43%;
+  top: 13%;
+  width: 126px;
+  transform: translate3d(calc(var(--mx) * 16px), calc(var(--my) * -12px), 0) rotate(-4deg);
   animation: dm-card-enter 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.65s both, dm-bob-2 8.5s ease-in-out 1.8s infinite;
 }
 
@@ -329,7 +329,7 @@
 /* Luminous editorial veil */
 .dm-veil {
   position: absolute;
-  z-index: 3;
+  z-index: 2;
   left: -24%;
   top: 6%;
   width: 76%;

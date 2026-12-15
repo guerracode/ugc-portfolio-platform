@@ -51,7 +51,7 @@ export default function TarifarioClient() {
 
   const buildQuoteText = () => {
     const lines = [
-      `Hola Daniela, me interesa cotizar una colaboración UGC (Tarifario ${data.year}):`,
+      `Hola ${data.creatorName}, me interesa cotizar una colaboración UGC (Tarifario ${data.year}):`,
       '',
     ];
     if (selectedPackage) {
@@ -87,7 +87,7 @@ export default function TarifarioClient() {
   )}&body=${encodeURIComponent(
     selectedPackage || selectedExtras.length > 0
       ? buildQuoteText()
-      : `Hola Daniela, revisé tu tarifario ${data.year} y me gustaría cotizar una colaboración para nuestra marca.`
+      : `Hola ${data.creatorName}, revisé tu tarifario ${data.year} y me gustaría cotizar una colaboración para nuestra marca.`
   )}`;
 
   if (!data.enabled) {
@@ -111,18 +111,21 @@ export default function TarifarioClient() {
 
   function renderTarifarioSection(id: TarifarioSectionId) {
     switch (id) {
-      case 'about':
+      case 'about': {
+        const aboutPhoto = config.about.imageUrl || config.hero.portraitUrl || '';
         return (
           <section className="tr-section tr-about">
-            <div className="tr-about-photo">
-              <img
-                src="/images/daniela-lifestyle.webp"
-                alt="Daniela Morales en sesión editorial"
-                width="450"
-                height="798"
-                loading="lazy"
-              />
-            </div>
+            {aboutPhoto && (
+              <div className="tr-about-photo">
+                <img
+                  src={aboutPhoto}
+                  alt={data.creatorName}
+                  width="450"
+                  height="798"
+                  loading="lazy"
+                />
+              </div>
+            )}
             <div className="tr-about-copy">
               <p className="tr-eyebrow">{data.about.eyebrow}</p>
               <h2>
@@ -137,6 +140,7 @@ export default function TarifarioClient() {
             </div>
           </section>
         );
+      }
       case 'packages':
         return (
           <section id="paquetes" className="tr-section tr-packages">
@@ -410,8 +414,8 @@ export default function TarifarioClient() {
               {data.role} · {data.year}
             </p>
             <h1>
-              <span>DANIELA</span>
-              <span>MORALES</span>
+              <span>{config.hero.firstName}</span>
+              <span>{config.hero.lastName}</span>
             </h1>
             <p className="tr-subtitle">{data.subtitle}</p>
             <div className="tr-rule" aria-hidden="true" />
@@ -438,20 +442,22 @@ export default function TarifarioClient() {
             </div>
           </div>
 
-          <div className="tr-hero-visual">
-            <div className="tr-portrait-card">
-              <img
-                src="/images/daniela-camera.webp"
-                alt="Daniela Morales, creadora UGC con cámara profesional"
-                width="482"
-                height="799"
-              />
-              <div className="tr-portrait-caption">
-                <span>MEDIA KIT & TARIFARIO</span>
-                <strong>{data.year}</strong>
+          {config.hero.portraitUrl && (
+            <div className="tr-hero-visual">
+              <div className="tr-portrait-card">
+                <img
+                  src={config.hero.portraitUrl}
+                  alt={data.creatorName}
+                  width="482"
+                  height="799"
+                />
+                <div className="tr-portrait-caption">
+                  <span>MEDIA KIT & TARIFARIO</span>
+                  <strong>{data.year}</strong>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </section>
 
         {orderedSections

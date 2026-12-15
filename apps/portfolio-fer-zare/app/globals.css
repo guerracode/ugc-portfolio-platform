@@ -1392,3 +1392,9 @@ html[data-anim-reveal='off'] [data-reveal] {
   transform: none !important;
   transition: none !important;
 }
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -153,13 +153,37 @@ try {
       );
     }
 
+    const nameParts = name.split(/\s+/).filter(Boolean);
+    const firstName = (nameParts[0] ?? name).toUpperCase();
+    const lastName = (nameParts.slice(1).join(' ') || '').toUpperCase();
+    const brandMark = nameParts.length >= 2
+      ? `${nameParts[0]![0]}${nameParts[1]![0]}`.toUpperCase()
+      : firstName.slice(0, 2);
+    const initialSiteConfig = {
+      ...DEFAULT_SITE_CONFIG,
+      hero: {
+        ...DEFAULT_SITE_CONFIG.hero,
+        brandMark,
+        firstName,
+        lastName: lastName || DEFAULT_SITE_CONFIG.hero.lastName,
+      },
+      contact: {
+        ...DEFAULT_SITE_CONFIG.contact,
+        email,
+      },
+      tarifario: {
+        ...DEFAULT_SITE_CONFIG.tarifario,
+        creatorName: name,
+      },
+    };
+
     stmts.push(
       env.DB.prepare(
         "INSERT INTO tenant_members(tenant_id,user_id,role) VALUES(?,?,'owner') ON CONFLICT(tenant_id,user_id) DO UPDATE SET role='owner'"
       ).bind(tenantId, userId),
       env.DB.prepare(
         'INSERT OR IGNORE INTO tenant_site_config(tenant_id,config_json) VALUES(?,?)'
-      ).bind(tenantId, JSON.stringify(DEFAULT_SITE_CONFIG))
+      ).bind(tenantId, JSON.stringify(initialSiteConfig))
     );
 
     await env.DB.batch(stmts);

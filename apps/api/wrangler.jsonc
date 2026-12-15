@@ -66,6 +66,7 @@
 				"AUTH_BASE_URL": "https://studio.getbaselink.com",
 				"ADMIN_ORIGIN": "https://studio.getbaselink.com",
 				"PUBLIC_ORIGINS": "https://getbaselink.com,https://www.getbaselink.com,https://ugc-daniela.jlcguerra.workers.dev,https://ugc-fer-zare.jlcguerra.workers.dev",
+				"NOTIFY_FROM_EMAIL": "BaseLink Studio <notificaciones@getbaselink.com>",
 				"MAX_VIDEO_BYTES": "300000000",
 				"MAX_IMAGE_BYTES": "15000000"
 			},

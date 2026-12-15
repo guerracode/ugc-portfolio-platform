@@ -4,7 +4,98 @@ import { bodyLimit } from 'hono/body-limit';
 import { contactSubmissionSchema, slugSchema } from '@ugc/shared';
 import type { CmsBindings } from './cms';
 
-type ContactBindings = CmsBindings & { PUBLIC_ORIGINS: string };
+type ContactBindings = CmsBindings & {
+  PUBLIC_ORIGINS: string;
+  RESEND_API_KEY?: string;
+  NOTIFY_FROM_EMAIL?: string;
+};
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+async function sendLeadNotification(
+  env: ContactBindings,
+  tenant: { id: string; displayName: string },
+  lead: {
+    name: string;
+    email: string;
+    brand: string;
+    service: string;
+    budget: string;
+    message: string;
+    source: 'portfolio' | 'tarifario';
+  }
+) {
+  if (!env.RESEND_API_KEY) return;
+  try {
+    const owner = await env.DB.prepare(
+      `SELECT u.email FROM tenant_members m
+       JOIN users u ON u.id = m.user_id
+       WHERE m.tenant_id = ? AND m.role = 'owner'
+       ORDER BY u.created_at ASC LIMIT 1`
+    )
+      .bind(tenant.id)
+      .first<{ email: string }>();
+
+    const toEmail = owner?.email?.trim();
+    if (!toEmail || toEmail.endsWith('.invalid') || toEmail.endsWith('.test')) return;
+
+    const isTarifario = lead.source === 'tarifario';
+    const dashboardUrl = env.ADMIN_ORIGIN || 'https://studio.getbaselink.com';
+    const from = env.NOTIFY_FROM_EMAIL || 'BaseLink Studio <notificaciones@getbaselink.com>';
+    const subject = `${isTarifario ? '[Tarifario] Nueva cotización' : 'Nuevo mensaje'} de ${lead.name}${
+      lead.brand ? ` (${lead.brand})` : ''
+    } — BaseLink Studio`;
+
+    const badgeBg = isTarifario ? '#f3e1e6' : '#f1eef5';
+    const badgeColor = isTarifario ? '#6b3d4a' : '#4a3d5a';
+    const badgeLabel = isTarifario ? 'Desde Tarifario privado' : 'Desde tu Portafolio';
+
+    const html = `<!doctype html>
+<html lang="es">
+  <body style="margin:0;padding:24px;background:#faf5f1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#503943;">
+    <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:18px;padding:28px;border:1px solid #ead8d5;">
+      <p style="margin:0 0 12px;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#a87580;">BaseLink Studio · Nuevo mensaje</p>
+      <h1 style="margin:0 0 12px;font-size:22px;line-height:1.25;color:#503943;">Hola ${escapeHtml(tenant.displayName)}, tienes un nuevo contacto</h1>
+      <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:${badgeBg};color:${badgeColor};font-size:12px;font-weight:600;margin-bottom:18px;">${badgeLabel}</span>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:18px;">
+        <tr><td style="padding:6px 0;color:#8a6a74;width:110px;">Nombre:</td><td style="padding:6px 0;"><strong>${escapeHtml(lead.name)}</strong></td></tr>
+        <tr><td style="padding:6px 0;color:#8a6a74;">Correo:</td><td style="padding:6px 0;"><a href="mailto:${escapeHtml(lead.email)}" style="color:#503943;">${escapeHtml(lead.email)}</a></td></tr>
+        ${lead.brand ? `<tr><td style="padding:6px 0;color:#8a6a74;">Marca:</td><td style="padding:6px 0;">${escapeHtml(lead.brand)}</td></tr>` : ''}
+        ${lead.service ? `<tr><td style="padding:6px 0;color:#8a6a74;">Servicio:</td><td style="padding:6px 0;"><strong>${escapeHtml(lead.service)}</strong></td></tr>` : ''}
+        ${lead.budget ? `<tr><td style="padding:6px 0;color:#8a6a74;">Presupuesto:</td><td style="padding:6px 0;"><strong>${escapeHtml(lead.budget)}</strong></td></tr>` : ''}
+      </table>
+      <div style="padding:14px 16px;border-radius:12px;background:#faf5f1;border:1px solid #f0ddda;font-size:14px;line-height:1.55;white-space:pre-wrap;margin-bottom:22px;">${escapeHtml(lead.message)}</div>
+      <a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#503943;color:#faf5f1;text-decoration:none;font-size:13px;font-weight:600;letter-spacing:0.06em;">Ver mensaje en BaseLink Studio →</a>
+      <p style="margin:20px 0 0;font-size:12px;color:#8a6a74;">También puedes responder directamente a este correo para escribirle a ${escapeHtml(lead.name)}.</p>
+    </div>
+  </body>
+</html>`;
+
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: [toEmail],
+        reply_to: lead.email,
+        subject,
+        html,
+      }),
+    });
+  } catch {
+    // Never fail lead capture if email delivery fails.
+  }
+}
 
 const contactApp = new Hono<{ Bindings: ContactBindings }>();
 
@@ -172,10 +263,10 @@ contactApp.post('/:slug', async (c) => {
 
   // 5. Resolve published tenant.
   const tenant = await c.env.DB.prepare(
-    "SELECT id FROM tenants WHERE slug = ? AND status = 'published'"
+    "SELECT id, display_name AS displayName FROM tenants WHERE slug = ? AND status = 'published'"
   )
     .bind(slugParsed.data)
-    .first<{ id: string }>();
+    .first<{ id: string; displayName: string }>();
   if (!tenant) {
     return c.json({ error: 'Portafolio no disponible.' }, 404);
   }
@@ -232,6 +323,22 @@ contactApp.post('/:slug', async (c) => {
       data.source
     )
     .run();
+
+  try {
+    c.executionCtx.waitUntil(
+      sendLeadNotification(c.env, tenant, {
+        name: data.name,
+        email: data.email,
+        brand: data.brand,
+        service: data.service,
+        budget: data.budget,
+        message: data.message,
+        source: data.source,
+      })
+    );
+  } catch {
+    // executionCtx is not present in unit tests.
+  }
 
   return c.json({ ok: true, id }, 201);
 });
